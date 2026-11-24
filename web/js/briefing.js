@@ -5,7 +5,7 @@ import { baseInSentence, baseLabel, evidenceBar } from "./evidence.js";
 import { COLORS, drawMap, el, findingAt } from "./map.js";
 import { countUp } from "./motion.js";
 import { esc } from "./overview.js";
-import { oneOf } from "./ui.js";
+import { oneOf, spanText } from "./ui.js";
 
 const title = (s) => String(s || "").replace(/\b\w/g, (c) => c.toUpperCase());
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -111,7 +111,10 @@ export function renderBriefing(ui, { rep, params, setParams, goTab, tip, filterB
       map = drawMap(ui.svg, geo, { floor: "#111c28" });
       mapName = name;
       map.drawIn(1000);
-      ui.hud.innerHTML = `<b>${esc(title(name))}</b><span>${rep.plants.find((p) => p.map === name)?.planted ?? 0} plants · ${
+      // Every number on this map comes from all the team's games on it: say how many and when.
+      const hist = rep.pool.find((p) => p.map === name)?.history || [];
+      const span = { games: hist.length, first: hist.at(-1)?.date, last: hist[0]?.date }; // history is newest first
+      ui.hud.innerHTML = `<b>${esc(title(name))}</b><span>${esc(spanText(span))} · ${rep.plants.find((p) => p.map === name)?.planted ?? 0} plants · ${
         items.filter(({ ev }) => ev.map === name).length} tendencies</span>`;
       renderStrip(name);
     }

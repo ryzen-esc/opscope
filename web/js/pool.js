@@ -6,7 +6,7 @@ import { api } from "./api.js";
 import { evidenceBar } from "./evidence.js";
 import { COLORS, drawMap, el } from "./map.js";
 import { esc } from "./overview.js";
-import { oneOf } from "./ui.js";
+import { oneOf, spanText } from "./ui.js";
 
 const title = (s) => String(s || "").replace(/\b\w/g, (c) => c.toUpperCase());
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -164,7 +164,8 @@ export function renderPool(ui, { rep, params, setParams, goTab, tip, filterBanne
     zoomCtl(true);
     map = drawMap(ui.svg, geo, { floor: "#111c28" });
     map.drawIn(900);
-    ui.hud.innerHTML = `<b>${esc(title(name))}</b><span>${p.wins}–${p.games - p.wins} · pistols ${p.pis_won}/${p.pis_n} · ${p.tendencies} tendenc${p.tendencies === 1 ? "y" : "ies"}</span>`;
+    const span = { games: p.history.length, first: p.history.at(-1)?.date, last: p.history[0]?.date }; // newest first
+    ui.hud.innerHTML = `<b>${esc(title(name))}</b><span>${esc(spanText(span))} · ${p.wins}–${p.games - p.wins} · pistols ${p.pis_won}/${p.pis_n} · ${p.tendencies} tendenc${p.tendencies === 1 ? "y" : "ies"}</span>`;
     ui.legend.innerHTML = `<span><i class="zone"></i>Bomb site · share of their plants</span><span style="color:var(--faint)">Blue = defense, red = attack</span>`;
     const plants = rep.plants.find((x) => x.map === name);
     for (const s of geo.sites || []) {

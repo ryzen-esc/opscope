@@ -32,3 +32,21 @@ export function tooltip() {
     remove: () => t.remove() };
 }
 
+/** "13 maps · 18 Jan – 30 Aug 2025": how many maps (games) a map's overlaid rounds come from, and when. Every page that
+ * stacks rounds on one map says this, so 134 rounds never read as one game. span = {games, first, last} (YYYY-MM-DD). */
+export function spanText(span) {
+  if (!span?.games) return "";
+  const fmt = (d, year) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB",
+    { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+  const range = span.first === span.last ? fmt(span.last, true)
+    : `${fmt(span.first, span.first.slice(0, 4) !== span.last.slice(0, 4))} – ${fmt(span.last, true)}`;
+  return `${span.games} map${span.games === 1 ? "" : "s"} · ${range}`;
+}
+
+/** The same span for a set of rounds (indices into a payload's `rounds` list, which carry game and date): the rounds a
+ * panel actually draws can come from fewer maps than the map's total. */
+export function spanOfRounds(rounds, indices) {
+  const rs = indices.map((i) => rounds[i]).filter(Boolean);
+  const dates = rs.map((r) => r.date).filter(Boolean).sort();
+  return { games: new Set(rs.map((r) => r.game)).size, first: dates[0], last: dates.at(-1) };
+}

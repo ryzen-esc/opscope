@@ -5,7 +5,7 @@ import { COLORS, drawMap, el } from "./map.js";
 import { TIME } from "./operator.js";
 import { esc } from "./overview.js";
 import { clockLabel, createTimeline } from "./timeline.js";
-import { oneOf, segment } from "./ui.js";
+import { oneOf, segment, spanOfRounds, spanText } from "./ui.js";
 
 const CLASSES = [["trap", "Traps"], ["recon", "Recon"], ["smoke", "Smokes"], ["stall", "Stalls"], ["flash", "Flashes"], ["all", "All"]];
 const CLASS_LONG = { trap: "traps & setups", recon: "recon", smoke: "smokes", stall: "stalls", flash: "flashes", all: "utility" };
@@ -203,7 +203,7 @@ export function renderUtility(ui, { team, filters, params, setParams, tip, filte
     const mm = m(), casts = mm.casts.filter(mine);
     const side = data.side === "attacker" ? "attack" : data.side === "defender" ? "defense" : "both sides";
     ui.hud.innerHTML = `<b>${esc(title(st.map))}</b><span>${esc(CLASS_LONG[st.cls])} · ${esc(side)}${st.players.size ? ` · ${esc([...st.players].join(", "))}` : ""} ·
-      ${casts.length} casts in ${new Set(casts.map((c) => c.round)).size} of ${mm.rounds} rounds</span>`;
+      ${casts.length} casts in ${new Set(casts.map((c) => c.round)).size} of ${mm.rounds} rounds · ${esc(spanText(mm.span))}</span>`;
   }
 
   function renderLegend() {
@@ -324,7 +324,7 @@ export function renderUtility(ui, { team, filters, params, setParams, tip, filte
     const nav = ui.live.querySelector("#rnav");
     if (!nav) return;
     if (st.round == null) {
-      nav.innerHTML = `<span><b>${order.length}</b> round${order.length === 1 ? "" : "s"} overlaid by time in round</span>
+      nav.innerHTML = `<span><b>${order.length}</b> round${order.length === 1 ? "" : "s"} from ${esc(spanText(spanOfRounds(data.rounds, order)))}, overlaid by time in round</span>
         ${order.length ? `<button type="button" data-act="watch">Watch one round ›</button>` : ""}`;
     } else {
       const r = data.rounds[st.round];

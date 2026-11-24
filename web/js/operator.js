@@ -7,7 +7,7 @@ import { COLORS, drawMap, el } from "./map.js";
 import { countUp } from "./motion.js";
 import { esc } from "./overview.js";
 import { clockLabel, createTimeline } from "./timeline.js";
-import { oneOf, segment } from "./ui.js";
+import { oneOf, segment, spanOfRounds, spanText } from "./ui.js";
 
 const WEAPONS = [["operator", "Operator"], ["odin", "Odin"], ["outlaw", "Outlaw"], ["marshal", "Marshal"]];
 const SIDES = ["attacker", "defender", "both"];
@@ -137,7 +137,7 @@ export function renderOperator(ui, { team, filters, params, setParams, tip, filt
     ui.busy(false);
     map.drawIn(900);
     const side = data.side === "attacker" ? "attack" : data.side === "defender" ? "defense" : "both sides";
-    ui.hud.innerHTML = `<b>${esc(title(st.map))}</b><span>${esc(data.gun)} · ${esc(side)} · ${m.gun_rounds} of ${m.rounds} rounds with it</span>`;
+    ui.hud.innerHTML = `<b>${esc(title(st.map))}</b><span>${esc(data.gun)} · ${esc(side)} · ${m.gun_rounds} of ${m.rounds} rounds with it · ${esc(spanText(m.span))}</span>`;
     ui.legend.innerHTML = `<span style="color:var(--ink)" title="The holder dealt damage, took damage or used an ability: the only moments GRID records a position.">Dot = damage dealt / taken or ability, at</span>`
       + TIME.map((b) => `<span><i style="--c:${b.color}"></i>${b.label}</span>`).join("")
       + `<span><i style="--c:transparent;border:2px solid ${COLORS.atk}"></i>${esc(data.gun)} kill → ✕</span>`;
@@ -244,7 +244,7 @@ export function renderOperator(ui, { team, filters, params, setParams, tip, filt
     const nav = ui.live.querySelector("#rnav");
     if (!nav) return;
     if (st.round == null) {
-      nav.innerHTML = `<span><b>${order.length}</b> round${order.length === 1 ? "" : "s"} overlaid by time in round</span>
+      nav.innerHTML = `<span><b>${order.length}</b> round${order.length === 1 ? "" : "s"} from ${esc(spanText(spanOfRounds(data.rounds, order)))}, overlaid by time in round</span>
         ${order.length ? `<button type="button" data-act="watch">Watch one round ›</button>` : ""}`;
     } else {
       const r = data.rounds[st.round];

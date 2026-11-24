@@ -424,6 +424,7 @@ def operator(scope: Scope) -> dict:
             # Distinct rounds (two holders in one round count once), the same count as by_map and the map chips.
             "gun_rounds": int(maps.loc[maps["map"] == m, "gun_rounds"].iloc[0]),
             "rounds": int(maps.loc[maps["map"] == m, "rounds"].iloc[0]),
+            "span": _span(r.rounds, m),
             "aggression": _map_aggression(scope, m, int(r.holders["map"].eq(m).sum())),
             # One entry per recorded moment of the holder: via = what GRID logged (shot = dealt damage, hit = took
             # damage, cast = used an ability), what = those events in words.
@@ -489,6 +490,14 @@ def operator(scope: Scope) -> dict:
         "rounds": _round_info(r, rounds_index),
         "maps": per_map,
     }
+
+
+def _span(rounds: pd.DataFrame, map_name: str) -> dict:
+    """How many maps (games) a map's rounds come from, and the first and last date: every page that overlays rounds
+    says so, so 134 rounds never read as one game."""
+    x = rounds[rounds["map"] == map_name]
+    d = x["started_at"].dropna().astype(str).str[:10]
+    return {"games": int(x["game_id"].nunique()), "first": d.min() if len(d) else None, "last": d.max() if len(d) else None}
 
 
 def _round_info(r, rounds_index: dict) -> list[dict]:
@@ -558,6 +567,7 @@ def utility(scope: UtilityScope) -> dict:
                .agg(casts=("event_id", "size"), rounds=("round_key", "nunique")).reset_index())
         per_map[m] = {
             "rounds": int(played[m]),
+            "span": _span(rep.rounds, m),
             "rounds_with_casts": int(c["round_key"].nunique()),
             "casts": [{"at": [float(u[i]), float(v[i])], "t": _r(t), "phase": ph, "round": ri, "player": p, "agent": ag,
                        "ability": ab, "ability_name": pretty(ab), "class": cl, "area": area[i],

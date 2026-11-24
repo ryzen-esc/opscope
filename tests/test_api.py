@@ -281,3 +281,13 @@ def test_method_page_carries_the_documented_figures(real):
     assert (ex["map"], ex["side"], ex["k"], ex["n"]) == ("haven", "defender", 30, 80)
     assert ex["lo"] <= ex["rate"] <= ex["hi"] and (ex["base"] < ex["lo"] or ex["base"] > ex["hi"])
     assert m["rules"]["min_sample"] == 8 and m["rules"]["eco_below"] < m["rules"]["full_from"]
+
+
+def test_overlaid_rounds_say_how_many_maps_they_come_from(real):
+    # 134 rounds on one map read as one game (Eli's review): every overlay carries its maps and dates.
+    ut = real.get("/api/utility?team=79&side=defender&classes=trap").json()["maps"]["lotus"]
+    assert ut["rounds"] == 134 and ut["span"] == {"games": 13, "first": "2025-01-18", "last": "2025-08-30"}
+    op = real.get("/api/operator?team=79&weapon=operator&side=defender").json()["maps"]["lotus"]
+    assert op["span"] == ut["span"]  # same rounds, same maps
+    pool = next(p for p in real.get("/api/report?team=79").json()["pool"] if p["map"] == "lotus")
+    assert len(pool["history"]) == op["span"]["games"]
