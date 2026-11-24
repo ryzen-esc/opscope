@@ -39,15 +39,17 @@ export function renderUtility(ui, { team, filters, params, setParams, tip, filte
 
   async function load() {
     const t = ++token;
+    ui.busy(true);
     ui.rail.innerHTML = `<div class="rail-loading">Crunching ${esc(CLASS_LONG[st.cls])}…</div>`;
     let d;
     try {
       d = await api.utility(team, { side: st.side, classes: st.cls === "all" ? [] : [st.cls],
         phases: st.phase === "both" ? [] : [st.phase], ...filters });
-    } catch (e) { if (t === token) ui.rail.innerHTML = `<p class="empty-note">Couldn't load: ${esc(e.message)}</p>`; return; }
+    } catch (e) { if (t === token) { ui.busy(false); ui.rail.innerHTML = `<p class="empty-note">Couldn't load: ${esc(e.message)}</p>`; } return; }
     if (t !== token || !alive) return;
     data = d;
     if (d.empty || !d.maps_order.length) {
+      ui.busy(false); ui.svg.innerHTML = ""; ui.hud.innerHTML = "";
       ui.rail.innerHTML = `<div class="op-head"><div id="ucls"></div><div id="uphase" style="margin-top:8px"></div></div>
         ${filterBanner}<p class="empty-note">No rounds match these filters.</p>`;
       controls();
@@ -176,6 +178,7 @@ export function renderUtility(ui, { team, filters, params, setParams, tip, filte
     st.round = null; st.focusHabit = null;
     tip.hide();
     map = drawMap(ui.svg, geo, { floor: "#0f1924" });
+    ui.busy(false);
     map.drawIn(900);
     renderRail();
     renderHud();

@@ -41,13 +41,15 @@ export function renderOperator(ui, { team, filters, params, setParams, tip, filt
 
   async function load() {
     const t = ++token;
+    ui.busy(true);
     ui.rail.innerHTML = `<div class="rail-loading">Crunching ${esc(WEAPONS.find((w) => w[0] === st.weapon)[1])} rounds…</div>`;
     let d;
     try { d = await api.operator(team, { weapon: st.weapon, side: st.side, ...filters }); }
-    catch (e) { if (t === token) ui.rail.innerHTML = `<p class="empty-note">Couldn't load: ${esc(e.message)}</p>`; return; }
+    catch (e) { if (t === token) { ui.busy(false); ui.rail.innerHTML = `<p class="empty-note">Couldn't load: ${esc(e.message)}</p>`; } return; }
     if (t !== token || !alive) return;
     data = d;
     if (d.empty) {
+      ui.busy(false); ui.svg.innerHTML = ""; ui.hud.innerHTML = "";
       ui.rail.innerHTML = `<div class="op-head" id="weapons"></div>${filterBanner}<p class="empty-note">No rounds match these filters.</p>`;
       weaponSeg();
       return;
@@ -132,6 +134,7 @@ export function renderOperator(ui, { team, filters, params, setParams, tip, filt
     const m = data.maps[st.map] || { positions: [], kills: [], gun_rounds: 0, rounds: 0 };
     tip.hide(); // the dot under the pointer is about to go
     map = drawMap(ui.svg, geo, { floor: "#0f1924" });
+    ui.busy(false);
     map.drawIn(900);
     const side = data.side === "attacker" ? "attack" : data.side === "defender" ? "defense" : "both sides";
     ui.hud.innerHTML = `<b>${esc(title(st.map))}</b><span>${esc(data.gun)} · ${esc(side)} · ${m.gun_rounds} of ${m.rounds} rounds with it</span>`;

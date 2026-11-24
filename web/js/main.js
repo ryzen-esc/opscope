@@ -4,6 +4,7 @@ import { renderDashboard } from "./dashboard.js";
 import { renderMethod } from "./method.js";
 import { esc, renderOverview } from "./overview.js";
 import { scrollToTop, smoothScroll } from "./motion.js";
+import { setupKeys } from "./keys.js";
 import { setupPalette } from "./palette.js";
 
 const app = document.getElementById("app");
@@ -141,6 +142,7 @@ async function boot() {
   smoothScroll();
   trackScroll();
   setupPalette({ teams: meta.teams, onPick: setTeam });
+  setupKeys();
   document.querySelectorAll("#views a").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();
     navigate({ view: a.dataset.view });

@@ -62,7 +62,12 @@ def surprise(k: int, n: int, league_rate: float) -> float:
     return max(0.0, lo - league_rate, league_rate - hi)
 
 
+ABILITY_NAMES = {"frag-ment": "Frag/ment"}  # in-game spellings that title-casing the id gets wrong
+
+
 def pretty(ability_id: str) -> str:
+    if ability_id in ABILITY_NAMES:
+        return ABILITY_NAMES[ability_id]
     return " ".join(w[:1].upper() + w[1:] for w in str(ability_id).split("-"))
 
 

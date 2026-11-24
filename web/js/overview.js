@@ -30,7 +30,7 @@ function tipOnly(detail, ev) {
 /** Label next to the pulse on the map for one finding. */
 function pinLabel(ev) {
   const t = ev.tags || {};
-  if (ev.category === "Utility") return `${t.player} · ${title(String(t.ability || "").replace(/-/g, " "))}`;
+  if (ev.category === "Utility") return `${t.player} · ${t.ability === "frag-ment" ? "Frag/ment" : title(String(t.ability || "").replace(/-/g, " "))}`; // as insights.ABILITY_NAMES
   if (ev.category === "Operator") return `${t.label || "Operator"}${t.player ? ` · ${t.player}` : ""}`;
   if (ev.category === "Attack") return `Plants ${String(t.site || "").replace(" site", "")}`;
   return "";

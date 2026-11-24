@@ -43,7 +43,7 @@ export async function renderDashboard(app, { meta, team, filters, params, setPar
     const nFilters = filters.opponents.length + filters.patches.length + filters.events.length;
 
     app.innerHTML = `
-    <div class="board-wrap">
+    <div class="board-wrap" data-lenis-prevent>
       <div class="dbar">
         <div id="tabs"></div>
         <span class="dlabel" title="Map and side only narrow what's shown; they don't change any number.">Show</span>
@@ -71,6 +71,8 @@ export async function renderDashboard(app, { meta, team, filters, params, setPar
       note: $("#stagenote"), live: $("#live"),
       _map: null, _side: null, _zoom: null,
       onMap(fn) { this._map = fn; }, onSide(fn) { this._side = fn; }, zoom(fn) { this._zoom = fn; },
+      /** A tab that fetches its data shows a loader over the stage until its map is drawn. */
+      busy(on) { this.stage.classList.toggle("busy", on); },
     };
     // The zoom level lives in each tab's map (map.zoomBy), so it carries on from wherever the camera flew.
     $("#zin").addEventListener("click", () => ui._zoom?.(1.4));
@@ -125,6 +127,13 @@ export async function renderDashboard(app, { meta, team, filters, params, setPar
       ui.note.classList.remove("amber");
       ui.live.classList.remove("in");
       ui.strip.className = "strip";
+      ui.busy(false);
+      // A short fade on the parts a tab redraws, so switching reads as a change rather than a flicker.
+      for (const n of [ui.rail, ui.stage, ui.strip]) { n.classList.remove("tabin"); void n.offsetWidth; n.classList.add("tabin"); }
+      if (k === "operator" || k === "utility") {
+        // Clear the previous tab's map and strip, so nothing stale shows while this one loads.
+        ui.svg.innerHTML = ""; ui.hud.innerHTML = ""; ui.strip.innerHTML = ""; ui.busy(true);
+      }
       if (k === "operator") {
         ui.rail.scrollTop = 0;
         disposeTab = renderOperator(ui, { team, filters, params: new URLSearchParams(location.search), setParams, tip, filterBanner });

@@ -145,7 +145,7 @@ def method() -> dict:
                     "throws": int(load().casts["ability"].isin(list(lm["model"])).sum()), "test_series": val["test_series"],
                     "test_casts": val["test_casts"], "median_cast_m": val["median_cast_m"],
                     "median_fixed_m": val["median_fixed_m"], "median_model_m": val["median_model_m"],
-                    "by_ability": [{"ability": a.replace("-", " ").title(), **v} for a, v in sorted(val["abilities"].items())]},
+                    "by_ability": [{"ability": pretty(a), **v} for a, v in sorted(val["abilities"].items())]},
     }
 
 

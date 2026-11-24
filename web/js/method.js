@@ -132,8 +132,8 @@ export function renderMethod(app, { m, go }) {
       <figcaption>
         <p><b>The blue ✕ is OpScope's guess of where the molly landed</b>, made only from what GRID records for every throw: where the
           thrower stood, which way they aimed, and how far that ability usually flies at that angle. The molly does not land there; it is
-          an answer that can be checked whenever the molly burned someone (left), and the only landing spot there is when it burned
-          no one (right).</p>
+          an answer that can be checked whenever the molly burned someone (the first drawing), and the only landing spot there is
+          when it burned no one (the second).</p>
         <p><b>Why guess at all?</b> Only ${num(L.pairs)} of ${num(L.throws)} throws of these abilities (about 1 in
           ${Math.round(L.throws / L.pairs)}) hurt anyone. The rest were thrown to clear a corner or stall a push, and nothing records where
           they landed. The throws that did hurt someone are the answer key: OpScope learns from them how far each ability flies,
@@ -193,7 +193,9 @@ export function renderMethod(app, { m, go }) {
     const b = evidenceBar(ex, { side: ex.side, labels: false });
     host.append(b.node);
     // Numbered markers matching the list below: 1 (dot) and 3 (tick) above the bar, 2 (band) below it, plus a scale.
-    const pins = [[ex.rate, "up", pct(ex.rate)], [(ex.lo + ex.hi) / 2, "down", `${pct(ex.lo)}–${pct(ex.hi)}`], [ex.base, "up", `typical ${pct(ex.base)}`]];
+    // Dot and tick both sit above the bar: the one on the left gets its label on its left, so the two never collide.
+    const pins = [[ex.rate, `up${ex.rate < ex.base ? " flip" : ""}`, pct(ex.rate)], [(ex.lo + ex.hi) / 2, "down", `${pct(ex.lo)}–${pct(ex.hi)}`],
+      [ex.base, `up${ex.base <= ex.rate ? " flip" : ""}`, `typical ${pct(ex.base)}`]];
     host.insertAdjacentHTML("beforeend", pins.map(([v, d, label], i) => `<span class="hw-pin ${d}" style="left:${v * 100}%"><b class="hw-k">${i + 1}</b>${label}</span>`).join("")
       + `<div class="hw-scale">${[0, 25, 50, 75, 100].map((v) => `<span style="left:${v}%">${v}%</span>`).join("")}</div>`);
     disposers.push(onEnter(host, () => b.play(200)));

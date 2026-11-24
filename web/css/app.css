@@ -172,7 +172,6 @@ kbd { font: 11px var(--mono); color: var(--dim); border: 1px solid var(--line2);
   .step { min-height: 80vh }
   .row { grid-template-columns: 40px 1fr; } .row .eb, .row .m { grid-column: 2 }
   .row .m { justify-content: flex-start }
-  .views { display: none }
   .hero .bgmap { width: 120vw; opacity: .35 }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -298,11 +297,6 @@ body.board .progress { display: none }
 .tip { position: fixed; z-index: 70; pointer-events: none; background: rgba(13, 18, 24, .95); border: 1px solid var(--line2); padding: 7px 10px;
   font-size: 12px; max-width: 280px; opacity: 0; transition: opacity .15s; border-radius: 6px }
 .tip.on { opacity: 1 } .tip b { color: #fff }
-@media (max-width: 980px) {
-  .board-wrap { grid-template-columns: 1fr; grid-template-rows: auto 44vh minmax(0, 1fr) auto }
-  .dbar { flex-wrap: wrap; padding: 8px 12px; gap: 8px } .rail { grid-row: 3; border-right: 0 } .bstage { grid-row: 2 }
-  .ecard { display: none }
-}
 
 /* ---- dashboard: self-explaining bits -------------------------------------------------------------- */
 .dlabel { font: 600 10px var(--mono); letter-spacing: .14em; color: var(--faint); text-transform: uppercase; flex: none; cursor: help }
@@ -502,6 +496,7 @@ button.mp-game { cursor: pointer } button.mp-game:hover { border-color: var(--li
 .hw-anat .evbar { height: 14px; margin: 0 }
 .hw-pin { position: absolute; transform: translateX(-13px); display: flex; gap: 8px; align-items: center; font: 600 12px var(--mono); color: var(--dim); white-space: nowrap }
 .hw-pin.up { top: -42px } .hw-pin.down { top: 26px }
+.hw-pin.flip { flex-direction: row-reverse; transform: translateX(calc(-100% + 13px)) } /* label on the left, away from its neighbour */
 .hw-scale { position: relative; height: 18px; margin-top: 46px; border-top: 1px solid var(--line) }
 .hw-scale span { position: absolute; top: 4px; transform: translateX(-50%); font: 10.5px var(--mono); color: var(--faint) }
 .hw-k { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--amb); color: var(--amb);
@@ -539,10 +534,68 @@ button.mp-game { cursor: pointer } button.mp-game:hover { border-color: var(--li
 .hw-table { margin-top: 34px; max-width: 900px }
 .hw-tr { display: grid; grid-template-columns: 170px 90px 1fr; gap: 16px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px }
 .hw-th { font: 600 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint) }
-.hw-pair { display: grid; gap: 3px }
+.hw-pair { display: grid; gap: 3px; padding-right: 56px } /* room for the metre labels after each bar */
 .hw-pair i, .hw-legend i { display: block; height: 9px; border-radius: 2px; position: relative }
 .hw-pair .c, .hw-legend .c { background: rgba(255, 255, 255, .18) } .hw-pair .e, .hw-legend .e { background: var(--def) }
 .hw-pair em { position: absolute; left: calc(100% + 8px); top: -3px; font: 11px var(--mono); color: var(--dim); font-style: normal; white-space: nowrap }
 .hw-legend { display: flex; gap: 8px; align-items: center; margin-top: 10px; font: 11px var(--mono); color: var(--faint) }
 .hw-legend i { width: 18px; display: inline-block; margin-left: 8px }
 @media (max-width: 980px) { .hw-pipe { grid-template-columns: 1fr 1fr } .hw-tr { grid-template-columns: 120px 60px 1fr } }
+
+/* ---- polish: stage loader -------------------------------------------------------------------------- */
+.bstage.busy::after { content: "Loading the map…"; position: absolute; inset: 0; display: grid; place-items: center; z-index: 4;
+  font: 600 11px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); background: rgba(6, 8, 11, .55);
+  animation: busyin .3s .15s both }
+@keyframes busyin { from { opacity: 0 } }
+
+/* ---- polish: keyboard help -------------------------------------------------------------------------- */
+.kbtn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line2); background: rgba(13, 18, 24, .75); color: var(--dim);
+  font: 600 13px var(--mono); cursor: pointer; flex: none; transition: border-color .2s, color .2s }
+.kbtn:hover { color: #fff; border-color: rgba(0, 174, 239, .6) }
+.keys .palette-box { padding-bottom: 14px; max-height: calc(100vh - 120px); overflow-y: auto }
+.keys header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line) }
+.keys header b { font: 800 22px var(--disp); text-transform: uppercase; letter-spacing: .03em }
+.keys .x { background: none; border: 0; color: var(--faint); font-size: 20px; cursor: pointer }
+.keys section { padding: 12px 20px 0 }
+.keys h4 { font: 600 10.5px var(--mono); letter-spacing: .14em; color: var(--def); text-transform: uppercase; margin-bottom: 6px }
+.keys dl { display: grid; grid-template-columns: 150px 1fr; gap: 7px 14px; align-items: center; font-size: 13.5px }
+.keys dt { white-space: nowrap } .keys dt span { font: 11px var(--mono); color: var(--faint) } .keys dd { color: var(--dim) }
+.keys kbd { color: var(--ink); background: var(--bg2) }
+
+/* ---- polish: transitions (opacity only: a transform would break the board's fixed layout and drawer) ---- */
+#app > * { animation: viewin .4s var(--ease) both }
+@keyframes viewin { from { opacity: 0 } }
+.tabin { animation: viewin .3s var(--ease) both }
+
+/* ---- narrow screens (kept last so they override the rules above) --------------------------------- */
+/* Under 980 px the board is one scrolling column: controls, map, the card or live panel under the map, rail, strip. */
+@media (max-width: 980px) {
+  .board-wrap { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain }
+  .dbar { flex-wrap: wrap; padding: 8px 12px; gap: 8px; flex: none }
+  .bstage { flex: none; overflow: visible; padding-top: 56vh; min-height: 56vh; order: 1 }
+  .bstage > svg, .bstage.carded > svg { top: 0; height: 56vh; bottom: auto; right: 0; width: 100% }
+  .legend { position: static; padding: 10px 14px 12px; max-width: none }
+  .zoomctl { top: calc(56vh - 76px); bottom: auto }
+  .ecard, .live { position: relative; right: auto; top: auto; width: auto; margin: 0 12px 14px; display: none; transform: none }
+  .ecard.in, .live.in { display: block }
+  .bstage.carded .stagenote { left: 50% }
+  .mp-sum { inset: 64px 0 auto 0; height: calc(56vh - 64px) }
+  .rail { flex: none; overflow: visible; border-right: 0; border-top: 1px solid var(--line); order: 2 }
+  .strip { flex: none; position: sticky; bottom: 0; z-index: 5; flex-wrap: wrap; order: 3 }
+  .strip:not(.tl) { position: static }
+}
+@media (max-width: 640px) {
+  .bar { gap: 10px; padding: 0 12px }
+  .logo span { display: none }
+  .switch kbd, .kbtn { display: none }
+  .switch-team { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .views { gap: 10px; letter-spacing: .02em; font-size: 10px }
+  .mapchips { flex-basis: 100%; order: 3 }
+  .strip { flex-direction: column; align-items: stretch; gap: 12px }
+  .strip .ttl { width: auto }
+  .site { min-width: 0 }
+  .mp-comps { width: auto }
+  .hw-pipe { grid-template-columns: 1fr } .hw-read { padding: 22px 18px } .hw-quote { font-size: 18px }
+  .hw-tr { grid-template-columns: 96px 48px 1fr; gap: 10px; font-size: 13px }
+  .hw-lhead { gap: 16px } .hw-arrow { display: none }
+}

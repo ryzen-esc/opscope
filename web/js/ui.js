@@ -4,13 +4,16 @@ export function segment(host, options, current, onPick, cls = "") {
   host.className = `seg ${cls}`;
   host.innerHTML = `<div class="ind"></div>` + options.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join(""); // labels are trusted constants
   const ind = host.querySelector(".ind");
+  let cur = current;
   const set = (k) => {
+    cur = k;
     host.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === k));
     const b = host.querySelector(`button[data-k="${k}"]`);
     if (b) { ind.style.left = `${b.offsetLeft}px`; ind.style.width = `${b.offsetWidth}px`; }
   };
   host.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { set(b.dataset.k); onPick(b.dataset.k); }));
-  requestAnimationFrame(() => set(current));
+  // Re-place the indicator once laid out, on whatever is selected by then (a tab may have set it in the meantime).
+  requestAnimationFrame(() => set(cur));
   set(current);
   return set;
 }
