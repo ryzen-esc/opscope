@@ -13,8 +13,8 @@ Public repo: **https://github.com/ryzen-esc/opscope**.
 - **Plan** (approved by Eli; full text in `/Users/eli/.claude/plans/a-look-good-as-expressive-riddle-of-d17ce326-734c-4f59-8f9c-47ddc1d32f21.md`):
   1. ✅ Accurate maps (official minimap frame + traced minimaps). 2. ✅ JSON API + local server. 3. ✅ Overview story.
   4. ✅ Dashboard + Briefing tab. 5. ✅ Operator tab + round clock. 6. ✅ Utility tab.
-  7. ✅ Map pool tab (Eli picked layout "B · list + map" from 4 mockups, Nov 24). ✅ How it works page (Nov 24, awaiting
-     Eli's review). **Next:** polish (loading/empty states, view transitions, narrower screens, keyboard help).
+  7. ✅ Map pool tab (Eli picked layout "B · list + map" from 4 mockups, Nov 24). ✅ How it works page (Nov 24, reviewed).
+     ✅ Polish (Nov 24, awaiting Eli's review): stage loader, narrow layouts, keyboard help, fades. **Next:** step 8.
   8. Retire Streamlit: remove `app.py`, `views/`, Streamlit-only `ui/` code, `.streamlit/`, the dependency and
      `tests/test_app.py`; update `.run/` configs, README run steps (`uv run opscope`), METHODOLOGY references,
      `notes/DEMO_SCRIPT.md`, `SUBMISSION_CHECKLIST.md`, AI_SHOWCASE/DEVPOST tool lists, and this file. Then the final check.
@@ -70,6 +70,12 @@ config `opscope-web` in `/Users/eli/hackathon/.claude/launch.json`. Plain HTML/C
   per-ability miss chart), limits, credits. Ported from `views/about.py` and updated for the web app. Buy thresholds
   are `operator.ECO_BELOW` / `FULL_FROM`. `motion.splitIn` groups characters per word (`.wd`), so big titles wrap
   between words.
+- **Polish (Nov 24):** Operator/Utility clear the stage and show a loader (`ui.busy`, `.bstage.busy`) until their map is
+  drawn. Under 980 px the board is one scrolling column (`.board-wrap` scrolls, `data-lenis-prevent`): controls, map
+  (56vh), the card/live panel under it, rail, strip; under 640 px the top bar compacts (icon only, no ⌘K hint).
+  Keyboard help = `keys.js` ("?" or the ? button; capture-phase handler swallows keys while open). Views and tabs fade
+  in (opacity only: a transform would break the fixed board and drawer). `ui.segment`'s first-paint rAF keeps the
+  latest choice (it used to reset Operator's side to "Both"). `insights.ABILITY_NAMES` fixes "Frag/ment".
 - The **Streamlit app** (`app.py`, `views/`, `ui/`) still exists and works until step 8; don't spend effort on it.
 
 ## Lessons from Eli's reviews (keep doing these)
