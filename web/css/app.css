@@ -518,10 +518,16 @@ button.mp-game { cursor: pointer } button.mp-game:hover { border-color: var(--li
 .hw-views .hw-card { border-top: 2px solid var(--def) }
 
 .hw-land { padding: 0 var(--gutter) }
-.hw-throw { max-width: 900px; margin: 0 0 40px; padding: 22px 26px 20px; background: var(--panel); border: 1px solid var(--line) }
-.hw-throw svg { width: 100%; height: auto; display: block }
-.hw-throw .hw-l { font: 700 15px var(--body); fill: var(--ink) } .hw-throw .hw-l[fill] { fill: var(--def) }
-.hw-throw .hw-s { font: 12.5px var(--mono); fill: var(--dim) } .hw-throw .hw-s[fill] { fill: var(--def) }
+.hw-throw { max-width: 1000px; margin: 0 0 40px; padding: 22px 26px 20px; background: var(--panel); border: 1px solid var(--line) }
+.hw-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px }
+.hw-panel { border: 1px solid var(--line); background: var(--bg2); padding: 14px 14px 6px }
+.hw-ph b { display: block; font: 800 20px var(--disp); text-transform: uppercase; letter-spacing: .03em }
+.hw-ph span { font: 11px var(--mono); letter-spacing: .08em; color: var(--dim) }
+.hw-throw svg { width: 100%; height: auto; display: block; margin-top: 4px }
+.hw-throw .hw-l { font: 700 14px var(--body); fill: var(--ink) }
+.hw-throw .hw-s { font: 11.5px var(--mono); fill: var(--dim) }
+.hw-throw .hw-b { fill: var(--def) }
+.hw-throw .hw-q { font: 800 30px var(--disp); fill: var(--faint) }
 .hw-throw figcaption { margin-top: 14px; color: var(--dim); font-size: 14.5px; max-width: 820px } .hw-throw figcaption b { color: #fff }
 .hw-throw figcaption p + p { margin-top: 8px }
 .hw-lhead { display: flex; gap: 34px; align-items: center; flex-wrap: wrap }

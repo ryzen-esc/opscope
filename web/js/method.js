@@ -7,6 +7,37 @@ import { esc } from "./overview.js";
 const pct = (v) => `${Math.round(v * 100)}%`;
 const num = (v) => Number(v).toLocaleString("en-US");
 
+/** One molly seen from above, to scale (thrower to real landing ≈ the typical 21 m, guess ≈ 7 m short). With victims:
+ * the real landing and how far off the guess is. Without: the real landing is unknown and the guess is what is drawn. */
+function throwSvg(hit) {
+  const X = 34, LAND = 300, GUESS = 207, Y = 120;
+  const cross = `<path d="M${GUESS - 9} ${Y - 9} L${GUESS + 9} ${Y + 9} M${GUESS + 9} ${Y - 9} L${GUESS - 9} ${Y + 9}" stroke="#00aeef" stroke-width="3.5" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 400 ${hit ? 262 : 196}" role="img" aria-label="${hit
+    ? "A molly that burned three enemies: the real landing is known, and OpScope's guess is about 7 metres short of it"
+    : "A molly that burned no one: the real landing is unknown, so OpScope's guess is what the Utility tab draws"}">
+    <line x1="${X + 12}" y1="${Y}" x2="380" y2="${Y}" stroke="#4d5b69" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <path d="M372 ${Y - 6} L382 ${Y} L372 ${Y + 6}" fill="none" stroke="#4d5b69" stroke-width="1.5"/>
+    <text x="110" y="${Y - 12}" class="hw-s">aim</text>
+    ${hit ? `<circle cx="${LAND}" cy="${Y}" r="36" fill="rgba(245,180,60,.18)" stroke="#f5b43c" stroke-width="1.5"/>
+      <circle cx="${LAND - 14}" cy="${Y - 10}" r="5.5" fill="#f2545b"/><circle cx="${LAND + 14}" cy="${Y + 12}" r="5.5" fill="#f2545b"/><circle cx="${LAND + 4}" cy="${Y - 20}" r="5.5" fill="#f2545b"/>
+      <text x="${LAND}" y="${Y - 60}" class="hw-l" text-anchor="middle">Real landing</text>
+      <text x="${LAND}" y="${Y - 44}" class="hw-s" text-anchor="middle">the 3 enemies it burned</text>`
+    : `<circle cx="${LAND}" cy="${Y}" r="36" fill="none" stroke="#4d5b69" stroke-width="1.5" stroke-dasharray="4 5"/>
+      <text x="${LAND}" y="${Y + 6}" class="hw-q" text-anchor="middle">?</text>
+      <text x="${LAND}" y="${Y - 60}" class="hw-l" text-anchor="middle">Real landing</text>
+      <text x="${LAND}" y="${Y - 44}" class="hw-s" text-anchor="middle">unknown: nobody was burned</text>`}
+    <circle cx="${X}" cy="${Y}" r="10" fill="#06080b" stroke="#8796a5" stroke-width="2"/>
+    <text x="${X - 8}" y="${Y + 34}" class="hw-l">Thrower</text>
+    ${cross}
+    <text x="${GUESS}" y="${Y + 34}" class="hw-l hw-b" text-anchor="middle">OpScope's guess</text>
+    <text x="${GUESS}" y="${Y + 51}" class="hw-s" text-anchor="middle">${hit ? "checked against the burn" : "what the Utility tab draws"}</text>
+    ${hit ? `<path d="M${GUESS} ${Y + 70} V${Y + 78} H${LAND} V${Y + 70}" fill="none" stroke="#00aeef" stroke-width="1.5"/>
+      <text x="${(GUESS + LAND) / 2}" y="${Y + 96}" class="hw-s hw-b" text-anchor="middle">7 m off</text>
+      <path d="M${X} ${Y + 104} V${Y + 112} H${LAND} V${Y + 104}" fill="none" stroke="#8796a5" stroke-width="1.5"/>
+      <text x="${(X + LAND) / 2}" y="${Y + 128}" class="hw-s" text-anchor="middle">21 m off if drawn at the thrower</text>` : ""}
+  </svg>`;
+}
+
 export function renderMethod(app, { m, go }) {
   const disposers = [];
   const p = m.pipeline, r = m.rules, L = m.landing, ex = m.example;
@@ -94,29 +125,15 @@ export function renderMethod(app, { m, go }) {
     <p>GRID doesn't record where utility lands. But damaging utility leaves evidence: the players it hurts were standing where it landed.</p></section>
   <section class="hw-land">
     <figure class="hw-throw reveal">
-      <svg viewBox="0 0 760 300" role="img" aria-label="One molly seen from above: the thrower, the aim line, OpScope's guess pushed along the aim, and where it really landed among the enemies it burned">
-        <line x1="112" y1="140" x2="712" y2="140" stroke="#4d5b69" stroke-width="1.5" stroke-dasharray="6 6"/>
-        <path d="M704 134 L714 140 L704 146" fill="none" stroke="#4d5b69" stroke-width="1.5"/>
-        <text x="200" y="128" class="hw-s">aim direction</text>
-        <circle cx="590" cy="140" r="44" fill="rgba(245,180,60,.18)" stroke="#f5b43c" stroke-width="1.5"/>
-        <circle cx="574" cy="128" r="6" fill="#f2545b"/><circle cx="606" cy="152" r="6" fill="#f2545b"/><circle cx="594" cy="116" r="6" fill="#f2545b"/>
-        <text x="590" y="66" class="hw-l" text-anchor="middle">Where it really landed</text>
-        <text x="590" y="84" class="hw-s" text-anchor="middle">the enemies it burned (red)</text>
-        <circle cx="100" cy="140" r="11" fill="#06080b" stroke="#8796a5" stroke-width="2"/>
-        <text x="100" y="178" class="hw-l" text-anchor="middle">Thrower</text>
-        <text x="100" y="196" class="hw-s" text-anchor="middle">the only spot GRID records</text>
-        <circle cx="440" cy="140" r="10" fill="#00aeef"/>
-        <text x="440" y="178" class="hw-l" text-anchor="middle" fill="#00aeef">OpScope's guess</text>
-        <text x="440" y="196" class="hw-s" text-anchor="middle">made without the victims</text>
-        <path d="M100 238 V246 H590 V238" fill="none" stroke="#8796a5" stroke-width="1.5"/>
-        <text x="345" y="232" class="hw-s" text-anchor="middle">drawn at the thrower: about ${Math.round(L.median_cast_m)} m from the real landing</text>
-        <path d="M440 278 V286 H590 V278" fill="none" stroke="#00aeef" stroke-width="1.5"/>
-        <text x="428" y="288" class="hw-s" text-anchor="end" fill="#00aeef">drawn at the guess: about ${Math.round(L.median_model_m)} m off</text>
-      </svg>
+      <div class="hw-panels">
+        <div class="hw-panel"><div class="hw-ph"><b>A molly that hurt someone</b><span>so the guess can be checked</span></div>${throwSvg(true)}</div>
+        <div class="hw-panel"><div class="hw-ph"><b>A molly that hurt no one</b><span>the guess is all there is</span></div>${throwSvg(false)}</div>
+      </div>
       <figcaption>
-        <p><b>The blue dot is OpScope's guess of where it landed</b>, made only from what GRID records for every throw: where the
-          thrower stood, which way they aimed, and how far that ability usually flies at that angle. This molly burned three
-          enemies, so the guess can be checked against them.</p>
+        <p><b>The blue ✕ is OpScope's guess of where the molly landed</b>, made only from what GRID records for every throw: where the
+          thrower stood, which way they aimed, and how far that ability usually flies at that angle. The molly does not land there; it is
+          an answer that can be checked whenever the molly burned someone (left), and the only landing spot there is when it burned
+          no one (right).</p>
         <p><b>Why guess at all?</b> Only ${num(L.pairs)} of ${num(L.throws)} throws of these abilities (about 1 in
           ${Math.round(L.throws / L.pairs)}) hurt anyone. The rest were thrown to clear a corner or stall a push, and nothing records where
           they landed. The throws that did hurt someone are the answer key: OpScope learns from them how far each ability flies,
