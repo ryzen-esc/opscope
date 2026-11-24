@@ -291,3 +291,12 @@ def test_overlaid_rounds_say_how_many_maps_they_come_from(real):
     assert op["span"] == ut["span"]  # same rounds, same maps
     pool = next(p for p in real.get("/api/report?team=79").json()["pool"] if p["map"] == "lotus")
     assert len(pool["history"]) == op["span"]["games"]
+
+
+def test_rounds_name_who_bought_the_gun(real):
+    # Pearl vs FURIA, map round 11: OXY bought the Operator, mitch got both kills with it (Eli's review). The page can
+    # only say it changed hands if each round names its buyers and each kill its shooter.
+    op = real.get("/api/operator?team=79&weapon=operator&side=defender").json()
+    i = next(i for i, r in enumerate(op["rounds"]) if r and r["map"] == "pearl" and r["date"] == "2025-04-12" and r["round_num"] == 11)
+    assert op["rounds"][i]["buyers"] == ["OXY"]
+    assert [k["player"] for k in op["maps"]["pearl"]["kills"] if k["round"] == i] == ["mitch", "mitch"]

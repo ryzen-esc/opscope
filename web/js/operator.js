@@ -240,6 +240,18 @@ export function renderOperator(ui, { team, filters, params, setParams, tip, filt
     watchRound(order[(pos + dir + order.length) % order.length]);
   }
 
+  /** When a teammate who didn't buy the gun got kills with it this round, say so: the panel names the buyer, the kill
+   * lines name the shooter. GRID records inventories and shots, never the drop itself. */
+  function handsNote(r) {
+    const buyers = r.buyers || [];
+    const kills = (data.maps[st.map]?.kills || []).filter((k) => k.round === st.round && !buyers.includes(k.player));
+    if (!kills.length || !buyers.length) return "";
+    const by = [...new Set(kills.map((k) => k.player))];
+    return `<div class="rnote">The ${esc(data.gun)} changed hands between teammates: ${esc(buyers.join(" and "))} bought it,
+      ${esc(by.join(" and "))} fired it (${kills.length} kill${kills.length === 1 ? "" : "s"}). GRID doesn't record drops, so when and how
+      isn't known.</div>`;
+  }
+
   function renderNav() {
     const nav = ui.live.querySelector("#rnav");
     if (!nav) return;
@@ -252,7 +264,7 @@ export function renderOperator(ui, { team, filters, params, setParams, tip, filt
         <b>Round ${rank.get(st.round)} of ${order.length}</b><button type="button" data-act="next" aria-label="Next round">›</button>
         <button type="button" data-act="all" class="rall">All rounds ✕</button></div>
         <div class="rsub">${esc(r.holder || "")}${r.agent ? ` (${esc(title(r.agent))})` : ""} · map round ${r.round_num} vs ${esc(r.opponent)} · ${esc(r.date)} ·
-          <span class="${r.won ? "won" : "lost"}">${r.won ? "won" : "lost"}</span></div>`;
+          <span class="${r.won ? "won" : "lost"}">${r.won ? "won" : "lost"}</span></div>${handsNote(r)}`;
     }
   }
 

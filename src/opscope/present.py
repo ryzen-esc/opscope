@@ -507,6 +507,10 @@ def _round_info(r, rounds_index: dict) -> list[dict]:
     holders = getattr(r, "holders", None)
     hold = (holders.drop_duplicates(["game_id", "round_num"]).set_index(["game_id", "round_num"]) if holders is not None
             else pd.DataFrame())
+    # Everyone who had the gun at the end of the buy phase (two players can both buy one), so the page can tell
+    # when someone else fired it.
+    buyers = (holders.groupby(["game_id", "round_num"])["player_name"].agg(lambda s: sorted(set(s))).to_dict()
+              if holders is not None else {})
     out = [None] * len(rounds_index)
     for (g, rn), i in rounds_index.items():
         row = tr.loc[(g, rn)] if (g, rn) in tr.index else None
@@ -517,7 +521,8 @@ def _round_info(r, rounds_index: dict) -> list[dict]:
                   "started": None if row is None else str(row["started_at"]),
                   "opponent": None if row is None else team_name(row["opp_id"]),
                   "won": None if row is None else bool(row["won"]),
-                  "holder": None if h is None else h["player_name"], "agent": None if h is None else h["agent"]}
+                  "holder": None if h is None else h["player_name"], "agent": None if h is None else h["agent"],
+                  "buyers": buyers.get((g, rn), [])}
     return out
 
 
