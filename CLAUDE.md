@@ -8,7 +8,7 @@ Public repo: **https://github.com/ryzen-esc/opscope**.
 ## Where things stand (checkpoint: Nov 24, 2026)
 - **Redesign in progress: a new web app replaces the Streamlit UI.** Analytics and numbers are unchanged, except one
   approved fix (Nov 24): `stats.wilson` is exact at k = 0 / k = n, which removed fake "0 of n vs typical 0%" findings
-  (C9 unaffected; doc figures unchanged). 82 tests pass (`uv run pytest`). Everything through the Nov 24 review fixes
+  (C9 unaffected; doc figures unchanged). 83 tests pass (`uv run pytest`). Everything through the Nov 24 review fixes
   is pushed; the Map pool tab and How it works page (Nov 24) are local only. Ask Eli before pushing anything new.
 - **Plan** (approved by Eli; full text in `/Users/eli/.claude/plans/a-look-good-as-expressive-riddle-of-d17ce326-734c-4f59-8f9c-47ddc1d32f21.md`):
   1. ✅ Accurate maps (official minimap frame + traced minimaps). 2. ✅ JSON API + local server. 3. ✅ Overview story.
@@ -80,6 +80,9 @@ config `opscope-web` in `/Users/eli/hackathon/.claude/launch.json`. Plain HTML/C
   Briefing, Operator, Utility and Map pool read "13 maps · 18 Jan – 30 Aug 2025" (`ui.spanText`; payload `maps[m].span`
   from `present._span`, Briefing/Map pool from `pool[].history`). The live panels count the maps of the rounds they
   actually draw (`ui.spanOfRounds`), e.g. "2 rounds from 2 maps" for the Operator on Lotus.
+- **Changed hands:** Operator round info carries `buyers` (everyone holding the gun at buy end). Watching one round, if
+  a kill line's shooter isn't a buyer, the panel says "The Operator changed hands between teammates: OXY bought it, mitch
+  fired it (2 kills). GRID doesn't record drops…" (Pearl vs FURIA, map round 11, checked in the raw inventories).
 - The **Streamlit app** (`app.py`, `views/`, `ui/`) still exists and works until step 8; don't spend effort on it.
 
 ## Lessons from Eli's reviews (keep doing these)
@@ -126,7 +129,7 @@ Judging (equal weight): technical implementation (incl. depth of JetBrains tool 
 - `METHODOLOGY.md`: full method + validation + limits. `views/about.py` is the in-app short version.
 - `AI_SHOWCASE.md`: the AI workflow story, written in Eli's voice. `notes/AI_WORKFLOW_LOG.md`: add a row for each notable AI step.
 - `notes/`: `PLAN.md` (original roadmap M1–M6), `DEVPOST.md`, `DEMO_SCRIPT.md`, `SUBMISSION_CHECKLIST.md`.
-- **Figures quoted in the docs** (re-pull them if the data or method changes): C9 Op on Lotus defense 2 of 134 vs typical VCT 2025 team 8%; Haven 30 of 80 vs 19%; OXY 93 of 96 Op rounds; NRG Odin on Lotus defense 47 of 117 vs 11%; neT turret near Mid Boiler 25 of 26 vs typical Killjoy 64%; Viper wall typical = 100% (other 21 VCT 2025 Vipers); landing miss 21.3 m → 6.9 m on 171 held-out series; 13,255 rollbacks; 82 tests.
+- **Figures quoted in the docs** (re-pull them if the data or method changes): C9 Op on Lotus defense 2 of 134 vs typical VCT 2025 team 8%; Haven 30 of 80 vs 19%; OXY 93 of 96 Op rounds; NRG Odin on Lotus defense 47 of 117 vs 11%; neT turret near Mid Boiler 25 of 26 vs typical Killjoy 64%; Viper wall typical = 100% (other 21 VCT 2025 Vipers); landing miss 21.3 m → 6.9 m on 171 held-out series; 13,255 rollbacks; 83 tests.
 
 ## Data (GRID): hard rules
 - Lives at `$STL_DATA_DIR` = `/Users/eli/hackathon/stl-hackathon-2026-grid-starter` (sparse: val, val-ability-supplements, meta), outside the repo. Read its `AGENTS.md`/README for the format.
