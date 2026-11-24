@@ -94,10 +94,12 @@ export function renderMethod(app, { m, go }) {
     <p>GRID doesn't record where utility lands. But damaging utility leaves evidence: the players it hurts were standing where it landed.</p></section>
   <section class="hw-land">
     <div class="hw-lhead reveal">
-      <div><div class="hw-v"><span data-to="${L.median_cast_m}" data-dec="1">0</span><small>m typical miss · cast spot</small></div></div>
+      <div><div class="hw-v"><span data-to="${L.median_cast_m}" data-dec="1">0</span><i class="hw-unit">m</i><small>Drawn where it was thrown</small></div></div>
       <div class="hw-arrow">→</div>
-      <div><div class="hw-v" style="color:var(--def)"><span data-to="${L.median_model_m}" data-dec="1">0</span><small>m typical miss · estimate</small></div></div>
-      <p>On ${L.test_series} matches held out from fitting (${num(L.test_casts)} casts). A fixed distance along the aim misses by ${L.median_fixed_m} m.</p>
+      <div><div class="hw-v" style="color:var(--def)"><span data-to="${L.median_model_m}" data-dec="1">0</span><i class="hw-unit">m</i><small>Drawn at OpScope's estimate</small></div></div>
+      <p>How far the drawn spot typically is from where the utility really landed (the middle of the players it damaged),
+        in metres. Measured on ${L.test_series} matches held out from fitting (${num(L.test_casts)} casts). A fixed distance
+        along the aim misses by ${L.median_fixed_m} m.</p>
     </div>
     <ol class="hw-how">
       <li>Each molly, nanoswarm, shock dart or similar cast is paired with the damage that player later did with that ability in the round (${num(L.pairs)} casts). The victims' median position stands in for the landing.</li>
