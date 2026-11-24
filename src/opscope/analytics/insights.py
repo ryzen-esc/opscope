@@ -315,11 +315,11 @@ def team_insights(s: Scope, limit: int | None = None) -> list[Insight]:
 
 
 def map_pool(s: Scope) -> pd.DataFrame:
-    """Per map: games, wins, and round win rate by side, for the scope's team."""
+    """Per map: games, wins, round win rate by side and pistol rounds (1 and 13), for the scope's team."""
     tr = _filter_rounds(team_rounds(), Scope(team_id=s.team_id, side=None, maps=s.maps, opponents=s.opponents,
                                              patches=s.patches, events=s.events))
     if tr.empty:
-        return pd.DataFrame(columns=["map", "games", "wins", "atk_won", "atk_n", "def_won", "def_n"])
+        return pd.DataFrame(columns=["map", "games", "wins", "atk_won", "atk_n", "def_won", "def_n", "pis_won", "pis_n"])
     g = load().games.set_index("game_id")
     games = tr.drop_duplicates("game_id")[["game_id", "map"]]
     games["won"] = games["game_id"].map(g["winner_team_id"]).eq(s.team_id)
@@ -328,7 +328,25 @@ def map_pool(s: Scope) -> pd.DataFrame:
     for sd, pre in (("attacker", "atk"), ("defender", "def")):
         pool[f"{pre}_won"] = side[("sum", sd)] if ("sum", sd) in side.columns else 0
         pool[f"{pre}_n"] = side[("size", sd)] if ("size", sd) in side.columns else 0
+    pis = tr[tr["buy"] == "pistol"].groupby("map")["won"].agg(["sum", "size"])
+    pool["pis_won"], pool["pis_n"] = pis["sum"], pis["size"]
     return pool.fillna(0).astype(int).reset_index().sort_values("games", ascending=False)
+
+
+def map_sides(s: Scope, map_name: str) -> dict[str, dict]:
+    """Round wins per side on one map vs the typical other team in the same tier and season (Patch/Event filters
+    apply to both; Opponents only to the team). {side: {k, n, base, method}}; base is None with no league rounds."""
+    out = {}
+    for side in ("attacker", "defender"):
+        mine = _filter_rounds(team_rounds(), Scope(team_id=s.team_id, side=side, maps=(map_name,),
+                                                   opponents=s.opponents, patches=s.patches, events=s.events))
+        lg = _filter_rounds(team_rounds(), league_scope(Scope(team_id=s.team_id, side=side, maps=(map_name,),
+                                                              patches=s.patches, events=s.events), mine))
+        lg = lg[lg["team_id"] != s.team_id]
+        base, method = season_weighted_rate(mine, lg, "won") if len(mine) and len(lg) else (None, None)
+        out[side] = {"k": int(mine["won"].sum()), "n": len(mine), "base": base, "method": method,
+                     "cohorts": tuple(sorted(mine["cohort"].dropna().unique()))}
+    return out
 
 
 def warm() -> None:

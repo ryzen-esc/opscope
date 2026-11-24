@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from opscope.analytics.antistrat import game_plan
-from opscope.analytics.insights import Insight, map_pool, plant_sites, pretty, team_insights
+from opscope.analytics.insights import Insight, map_pool, map_sides, plant_sites, pretty, team_insights
 from opscope.analytics.landing import add_landings, landing_model
 from opscope.analytics.operator import (SETUP_WINDOW, Scope, _filter_rounds, league_scope, operator_report,
                                        season_weighted_rate, team_rounds)
@@ -174,6 +174,44 @@ def _plants(team_id: str, map_name: str, f: Scope, items: list[Insight]) -> dict
             "tendencies": sum(1 for i in items if i.map == map_name)}
 
 
+def _pool_entry(row: dict, f: Scope, items: list[Insight]) -> dict:
+    """One map of the pool: record, round wins per side vs the typical team, pistols, every game and the comps."""
+    tid, m = f.team_id, row["map"]
+    out = {k: (int(v) if k != "map" else v) for k, v in row.items()}
+    sides = {}
+    for side, d in map_sides(f, m).items():
+        lo, hi = wilson(d["k"], d["n"])
+        rate = pct(d["k"], d["n"])
+        # Same rule as a tendency: called out only when the 95% range clears the typical rate, with enough rounds.
+        stands = (None if d["base"] is None or d["n"] < MIN_SAMPLE else
+                  "above" if lo > d["base"] else "below" if hi < d["base"] else None)
+        peers = (f"typical {cohort_label(d['cohorts'])} team" if d["method"] == "typical team"
+                 else f"all other {cohort_label(d['cohorts'])} rounds")
+        sides[side] = {"k": d["k"], "n": d["n"], "rate": _r(rate, 4), "lo": _r(lo, 4), "hi": _r(hi, 4),
+                       "base": _r(d["base"], 4), "peers": peers, "base_label": base_label(peers), "stands": stands}
+    out["sides"] = sides
+    tr = _filter_rounds(team_rounds(), Scope(team_id=tid, side=None, maps=(m,), opponents=f.opponents,
+                                             patches=f.patches, events=f.events))
+    ids = tr["game_id"].unique()
+    g = load().games
+    g = g[g["game_id"].isin(ids)].sort_values("started_at", ascending=False)
+    first = g["team1_id"] == tid
+    out["history"] = [{"date": str(d)[:10], "opp": str(o), "opp_name": team_name(str(o)), "us": int(u), "them": int(t),
+                       "won": w == tid, "event": short_event(str(e))}
+                      for d, o, u, t, w, e in zip(g["started_at"], np.where(first, g["team2_id"], g["team1_id"]),
+                                                  np.where(first, g["team1_score"], g["team2_score"]),
+                                                  np.where(first, g["team2_score"], g["team1_score"]),
+                                                  g["winner_team_id"], g["event"])]
+    lo_ = load().loadouts
+    lo_ = lo_[(lo_["team_id"] == tid) & lo_["game_id"].isin(ids)]
+    # Agents as of each map's first round: a comp is the team's five agents.
+    first_round = lo_[lo_["round_num"] == lo_.groupby("game_id")["round_num"].transform("min")]
+    comps = first_round.groupby("game_id")["agent"].apply(lambda a: tuple(sorted(a.dropna().str.title()))).value_counts()
+    out["comps"] = [{"agents": list(c), "games": int(n)} for c, n in comps.items()]
+    out["tendencies"] = sum(1 for i in items if i.map == m)
+    return out
+
+
 def _position(ins: Insight, items: list[Insight]) -> int:
     """Where a plan item's finding sits in the full list, so the front end can link the exact one.
 
@@ -220,7 +258,7 @@ def report(scope: Scope) -> dict:
                   "index": _position(s.evidence, items)}
                  for s in plan],
         "insights": [insight_json(i) for i in items],
-        "pool": [{k: (int(v) if k != "map" else v) for k, v in row.items()} for row in pool.to_dict("records")],
+        "pool": [_pool_entry(row, scope, items) for row in pool.to_dict("records")],
         "plants": [_plants(tid, m, scope, items) for m in pool["map"]],
         "rule": f"Ranked by how far each is from the typical team. A tendency is listed only when its 95% range "
                 f"doesn't overlap the comparison rate, with at least {MIN_SAMPLE} rounds.",

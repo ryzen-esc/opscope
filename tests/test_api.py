@@ -244,3 +244,27 @@ def test_every_finding_says_what_its_comparison_is(real):
             pooled += ins["peers"].startswith("all other")
             assert ins["base_label"].split()[0] == ins["peers"].split()[0], (team, ins["peers"], ins["base_label"])
     assert pooled  # Cloud9 GC has at least one pooled comparison (Operator on attack on Summit)
+
+
+def test_map_pool_compares_each_side_with_the_typical_team(real):
+    rep = real.get("/api/report?team=79").json()
+    for m in rep["pool"]:
+        assert len(m["history"]) == m["games"] == sum(c["games"] for c in m["comps"])
+        assert sum(h["won"] for h in m["history"]) == m["wins"]
+        assert all(len(c["agents"]) == 5 for c in m["comps"])
+        assert m["pis_n"] <= 2 * m["games"] and 0 <= m["pis_won"] <= m["pis_n"]
+        for side, pre in (("attacker", "atk"), ("defender", "def")):
+            s = m["sides"][side]
+            assert (s["k"], s["n"]) == (m[f"{pre}_won"], m[f"{pre}_n"])  # the same rounds as the record
+            assert s["base"] is not None and s["peers"] == "typical VCT 2025 team"
+            # called out by the same rule as a tendency: the 95% range clear of the typical rate, 8+ rounds
+            clear = s["n"] >= 8 and (s["lo"] > s["base"] or s["hi"] < s["base"])
+            assert (s["stands"] is not None) == clear, (m["map"], side, s)
+    haven = next(m for m in rep["pool"] if m["map"] == "haven")["sides"]["attacker"]
+    assert (haven["k"], haven["n"], haven["stands"]) == (62, 92, "above")
+    # an opponent filter narrows the team's games, not the league it is compared with
+    nrg = real.get("/api/report?team=79&opponents=97").json()
+    lotus = next(m for m in nrg["pool"] if m["map"] == "lotus")
+    assert all(h["opp"] == "97" for h in lotus["history"])
+    full = next(m for m in rep["pool"] if m["map"] == "lotus")
+    assert lotus["sides"]["attacker"]["base"] == full["sides"]["attacker"]["base"]
