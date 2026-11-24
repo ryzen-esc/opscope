@@ -93,6 +93,30 @@ export function renderMethod(app, { m, go }) {
   <section class="chead"><div class="num">05 · Landing estimates</div><h2>Where utility lands, checked</h2>
     <p>GRID doesn't record where utility lands. But damaging utility leaves evidence: the players it hurts were standing where it landed.</p></section>
   <section class="hw-land">
+    <figure class="hw-throw reveal">
+      <svg viewBox="0 0 760 300" role="img" aria-label="One molly seen from above: the thrower, the aim line, OpScope's estimate pushed along the aim, and where it really landed among the enemies it burned">
+        <line x1="112" y1="140" x2="712" y2="140" stroke="#4d5b69" stroke-width="1.5" stroke-dasharray="6 6"/>
+        <path d="M704 134 L714 140 L704 146" fill="none" stroke="#4d5b69" stroke-width="1.5"/>
+        <text x="200" y="128" class="hw-s">aim direction</text>
+        <circle cx="590" cy="140" r="44" fill="rgba(245,180,60,.18)" stroke="#f5b43c" stroke-width="1.5"/>
+        <circle cx="574" cy="128" r="6" fill="#f2545b"/><circle cx="606" cy="152" r="6" fill="#f2545b"/><circle cx="594" cy="116" r="6" fill="#f2545b"/>
+        <text x="590" y="66" class="hw-l" text-anchor="middle">Where it really landed</text>
+        <text x="590" y="84" class="hw-s" text-anchor="middle">the enemies it burned (red)</text>
+        <circle cx="100" cy="140" r="11" fill="#06080b" stroke="#8796a5" stroke-width="2"/>
+        <text x="100" y="178" class="hw-l" text-anchor="middle">Thrower</text>
+        <text x="100" y="196" class="hw-s" text-anchor="middle">the only spot GRID records</text>
+        <circle cx="440" cy="140" r="10" fill="#00aeef"/>
+        <text x="440" y="178" class="hw-l" text-anchor="middle" fill="#00aeef">OpScope's estimate</text>
+        <text x="440" y="196" class="hw-s" text-anchor="middle">pushed along the aim</text>
+        <path d="M100 238 V246 H590 V238" fill="none" stroke="#8796a5" stroke-width="1.5"/>
+        <text x="345" y="232" class="hw-s" text-anchor="middle">drawn at the thrower: about ${Math.round(L.median_cast_m)} m from the real landing</text>
+        <path d="M440 278 V286 H590 V278" fill="none" stroke="#00aeef" stroke-width="1.5"/>
+        <text x="428" y="288" class="hw-s" text-anchor="end" fill="#00aeef">drawn at the estimate: about ${Math.round(L.median_model_m)} m off</text>
+      </svg>
+      <figcaption><b>Why the estimate is closer:</b> utility flies where it is aimed (it lands only 2–3 m to the side of the aim line), and each
+        ability thrown at a given angle travels about the same distance. Right direction plus typical distance lands near the truth; the
+        thrower's spot is off by the whole throw. Not exact (bounces, short throws, moving players), so it is checked below.</figcaption>
+    </figure>
     <div class="hw-lhead reveal">
       <div><div class="hw-v"><span data-to="${L.median_cast_m}" data-dec="1">0</span><i class="hw-unit">m</i><small>Drawn where it was thrown</small></div></div>
       <div class="hw-arrow">→</div>
