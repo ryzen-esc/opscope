@@ -94,7 +94,7 @@ export function renderMethod(app, { m, go }) {
     <p>GRID doesn't record where utility lands. But damaging utility leaves evidence: the players it hurts were standing where it landed.</p></section>
   <section class="hw-land">
     <figure class="hw-throw reveal">
-      <svg viewBox="0 0 760 300" role="img" aria-label="One molly seen from above: the thrower, the aim line, OpScope's estimate pushed along the aim, and where it really landed among the enemies it burned">
+      <svg viewBox="0 0 760 300" role="img" aria-label="One molly seen from above: the thrower, the aim line, OpScope's guess pushed along the aim, and where it really landed among the enemies it burned">
         <line x1="112" y1="140" x2="712" y2="140" stroke="#4d5b69" stroke-width="1.5" stroke-dasharray="6 6"/>
         <path d="M704 134 L714 140 L704 146" fill="none" stroke="#4d5b69" stroke-width="1.5"/>
         <text x="200" y="128" class="hw-s">aim direction</text>
@@ -106,21 +106,28 @@ export function renderMethod(app, { m, go }) {
         <text x="100" y="178" class="hw-l" text-anchor="middle">Thrower</text>
         <text x="100" y="196" class="hw-s" text-anchor="middle">the only spot GRID records</text>
         <circle cx="440" cy="140" r="10" fill="#00aeef"/>
-        <text x="440" y="178" class="hw-l" text-anchor="middle" fill="#00aeef">OpScope's estimate</text>
-        <text x="440" y="196" class="hw-s" text-anchor="middle">pushed along the aim</text>
+        <text x="440" y="178" class="hw-l" text-anchor="middle" fill="#00aeef">OpScope's guess</text>
+        <text x="440" y="196" class="hw-s" text-anchor="middle">made without the victims</text>
         <path d="M100 238 V246 H590 V238" fill="none" stroke="#8796a5" stroke-width="1.5"/>
         <text x="345" y="232" class="hw-s" text-anchor="middle">drawn at the thrower: about ${Math.round(L.median_cast_m)} m from the real landing</text>
         <path d="M440 278 V286 H590 V278" fill="none" stroke="#00aeef" stroke-width="1.5"/>
-        <text x="428" y="288" class="hw-s" text-anchor="end" fill="#00aeef">drawn at the estimate: about ${Math.round(L.median_model_m)} m off</text>
+        <text x="428" y="288" class="hw-s" text-anchor="end" fill="#00aeef">drawn at the guess: about ${Math.round(L.median_model_m)} m off</text>
       </svg>
-      <figcaption><b>Why the estimate is closer:</b> utility flies where it is aimed (it lands only 2–3 m to the side of the aim line), and each
-        ability thrown at a given angle travels about the same distance. Right direction plus typical distance lands near the truth; the
-        thrower's spot is off by the whole throw. Not exact (bounces, short throws, moving players), so it is checked below.</figcaption>
+      <figcaption>
+        <p><b>The blue dot is OpScope's guess of where it landed</b>, made only from what GRID records for every throw: where the
+          thrower stood, which way they aimed, and how far that ability usually flies at that angle. This molly burned three
+          enemies, so the guess can be checked against them.</p>
+        <p><b>Why guess at all?</b> Only ${num(L.pairs)} of ${num(L.throws)} throws of these abilities (about 1 in
+          ${Math.round(L.throws / L.pairs)}) hurt anyone. The rest were thrown to clear a corner or stall a push, and nothing records where
+          they landed. The throws that did hurt someone are the answer key: OpScope learns from them how far each ability flies,
+          checks the guess on matches it never saw, then draws every throw at its guess.</p>
+        <p><b>Why the guess is closer:</b> utility flies where it is aimed (only 2–3 m to the side of the aim line), and each ability
+          thrown at a given angle travels about the same distance. The thrower's spot is off by the whole throw.</p></figcaption>
     </figure>
     <div class="hw-lhead reveal">
       <div><div class="hw-v"><span data-to="${L.median_cast_m}" data-dec="1">0</span><i class="hw-unit">m</i><small>Drawn where it was thrown</small></div></div>
       <div class="hw-arrow">→</div>
-      <div><div class="hw-v" style="color:var(--def)"><span data-to="${L.median_model_m}" data-dec="1">0</span><i class="hw-unit">m</i><small>Drawn at OpScope's estimate</small></div></div>
+      <div><div class="hw-v" style="color:var(--def)"><span data-to="${L.median_model_m}" data-dec="1">0</span><i class="hw-unit">m</i><small>Drawn at OpScope's guess</small></div></div>
       <p>How far the drawn spot typically is from where the utility really landed (the middle of the players it damaged),
         in metres. Measured on ${L.test_series} matches held out from fitting (${num(L.test_casts)} casts). A fixed distance
         along the aim misses by ${L.median_fixed_m} m.</p>
@@ -131,11 +138,11 @@ export function renderMethod(app, { m, go }) {
       <li>Estimates are shown only for the ${L.abilities} abilities this improves. Smokes, alarmbots and cameras deal no damage, so they can't be checked and stay at the cast spot. Turrets hit players about 23 m away, so their victims say where enemies were, not where the turret was.</li>
     </ol>
     <div class="hw-table reveal" role="table" aria-label="Typical miss per ability">
-      <div class="hw-tr hw-th" role="row"><span role="columnheader">Ability</span><span role="columnheader">Test casts</span><span role="columnheader">Typical miss: cast spot vs estimate</span></div>
+      <div class="hw-tr hw-th" role="row"><span role="columnheader">Ability</span><span role="columnheader">Test casts</span><span role="columnheader">Typical miss: thrower's spot vs guess</span></div>
       ${(() => { const max = Math.max(...L.by_ability.map((a) => a.cast)); return L.by_ability.map((a) => `<div class="hw-tr" role="row">
         <span role="cell">${esc(a.ability)}</span><span role="cell" class="mono">${num(a.n)}</span>
         <span role="cell" class="hw-pair"><i class="c" style="width:${(a.cast / max) * 100}%"><em>${a.cast} m</em></i><i class="e" style="width:${(a.model / max) * 100}%"><em>${a.model} m</em></i></span></div>`).join(""); })()}
-      <p class="hw-legend"><i class="c"></i>Cast spot <i class="e"></i>Estimate · shorter is better</p>
+      <p class="hw-legend"><i class="c"></i>Thrower's spot <i class="e"></i>OpScope's guess · shorter is better</p>
     </div>
   </section>
 

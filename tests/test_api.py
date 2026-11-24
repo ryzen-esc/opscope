@@ -276,6 +276,7 @@ def test_method_page_carries_the_documented_figures(real):
     lm = m["landing"]
     assert (lm["median_cast_m"], lm["median_model_m"], lm["test_series"]) == (21.3, 6.9, 171)
     assert len(lm["by_ability"]) == lm["abilities"] and all(a["n"] > 0 for a in lm["by_ability"])
+    assert 0 < lm["pairs"] < lm["throws"]  # most throws hurt nobody: that is why the landing is estimated
     ex = m["example"]  # the worked example is a real finding, with everything the evidence bar needs
     assert (ex["map"], ex["side"], ex["k"], ex["n"]) == ("haven", "defender", 30, 80)
     assert ex["lo"] <= ex["rate"] <= ex["hi"] and (ex["base"] < ex["lo"] or ex["base"] > ex["hi"])

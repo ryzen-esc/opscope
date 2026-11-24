@@ -140,7 +140,9 @@ def method() -> dict:
         "rules": {**m["rules"], "typical_min_rounds": TYPICAL_MIN_ROUNDS, "typical_min_teams": TYPICAL_MIN_TEAMS,
                   "site_radius_m": SITE_RADIUS_CM // 100, "eco_below": ECO_BELOW, "full_from": FULL_FROM},
         "sites": {"plants": len(plant_sites()), "maps": len(sites())},
-        "landing": {"pairs": lm["pairs"], "abilities": len(lm["model"]), "test_series": val["test_series"],
+        # Every throw of an ability with an estimate, against the ones that hurt someone (the only ones whose landing is known).
+        "landing": {"pairs": lm["pairs"], "abilities": len(lm["model"]),
+                    "throws": int(load().casts["ability"].isin(list(lm["model"])).sum()), "test_series": val["test_series"],
                     "test_casts": val["test_casts"], "median_cast_m": val["median_cast_m"],
                     "median_fixed_m": val["median_fixed_m"], "median_model_m": val["median_model_m"],
                     "by_ability": [{"ability": a.replace("-", " ").title(), **v} for a, v in sorted(val["abilities"].items())]},
