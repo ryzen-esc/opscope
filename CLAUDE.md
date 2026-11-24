@@ -8,12 +8,12 @@ Public repo: **https://github.com/ryzen-esc/opscope**.
 ## Where things stand (checkpoint: Nov 24, 2026)
 - **Redesign in progress: a new web app replaces the Streamlit UI.** Analytics and numbers are unchanged, except one
   approved fix (Nov 24): `stats.wilson` is exact at k = 0 / k = n, which removed fake "0 of n vs typical 0%" findings
-  (C9 unaffected; doc figures unchanged). 79 tests pass (`uv run pytest`). Everything up to the Nov 23 checkpoint is
-  pushed; the Nov 24 review fixes (every commit after `ac0cce2`) are local only. Ask Eli before pushing anything new.
+  (C9 unaffected; doc figures unchanged). 80 tests pass (`uv run pytest`). Everything through the Nov 24 review fixes
+  is pushed; the Map pool tab (Nov 24) is local only. Ask Eli before pushing anything new.
 - **Plan** (approved by Eli; full text in `/Users/eli/.claude/plans/a-look-good-as-expressive-riddle-of-d17ce326-734c-4f59-8f9c-47ddc1d32f21.md`):
   1. ✅ Accurate maps (official minimap frame + traced minimaps). 2. ✅ JSON API + local server. 3. ✅ Overview story.
   4. ✅ Dashboard + Briefing tab. 5. ✅ Operator tab + round clock. 6. ✅ Utility tab.
-  7. **Next:** Map pool tab (still a "soon" placeholder), How it works page (port `views/about.py`: pipeline numbers from
+  7. ✅ Map pool tab (Eli picked layout "B · list + map" from 4 mockups, Nov 24). **Next:** How it works page (port `views/about.py`: pipeline numbers from
      `/api/meta`, evidence-bar anatomy, method, limits; the nav link is a placeholder), polish (loading/empty states, view
      transitions, narrower screens, keyboard help).
   8. Retire Streamlit: remove `app.py`, `views/`, Streamlit-only `ui/` code, `.streamlit/`, the dependency and
@@ -56,7 +56,13 @@ config `opscope-web` in `/Users/eli/hackathon/.claude/launch.json`. Plain HTML/C
     that played the map; players with none of that utility greyed "no smokes here"; names in "Who uses what" also filter),
     legend toggles (top 8 abilities coloured, rest grouped grey). Clock starts at −0:30 (buy phase ~28.5 s; earlier casts
     sit at the start, real time in the tooltip). Same round labels / hover / watch-one-round as Operator.
-  - **Map pool**: placeholder ("soon").
+  - **Map pool** (`pool.js`): rail = every map played, most played first, with record and compact attack/defense
+    bars (round wins vs the **typical team on that map and side**, `insights.map_sides`, same comparison rule; ▲/▼ only
+    when the 95% range clears it with 8+ rounds, the tendency rule). "All maps" = side-balance chart in the stage
+    (x attack, y defense; ring = typical, line = gap; size = rounds); strip lists the sides that stand out. A map =
+    minimap with each site's share of plants, card with both evidence bars + link to its tendencies in Briefing
+    (clears the side so the count matches), strip = every game (date, score, opponent) and comps (first round's five
+    agents). Chip badges = maps played. Pistols = rounds 1 and 13. GRID has no veto data: "maps played", never picks.
 - The **Streamlit app** (`app.py`, `views/`, `ui/`) still exists and works until step 8; don't spend effort on it.
 
 ## Lessons from Eli's reviews (keep doing these)
@@ -103,7 +109,7 @@ Judging (equal weight): technical implementation (incl. depth of JetBrains tool 
 - `METHODOLOGY.md`: full method + validation + limits. `views/about.py` is the in-app short version.
 - `AI_SHOWCASE.md`: the AI workflow story, written in Eli's voice. `notes/AI_WORKFLOW_LOG.md`: add a row for each notable AI step.
 - `notes/`: `PLAN.md` (original roadmap M1–M6), `DEVPOST.md`, `DEMO_SCRIPT.md`, `SUBMISSION_CHECKLIST.md`.
-- **Figures quoted in the docs** (re-pull them if the data or method changes): C9 Op on Lotus defense 2 of 134 vs typical VCT 2025 team 8%; Haven 30 of 80 vs 19%; OXY 93 of 96 Op rounds; NRG Odin on Lotus defense 47 of 117 vs 11%; neT turret near Mid Boiler 25 of 26 vs typical Killjoy 64%; Viper wall typical = 100% (other 21 VCT 2025 Vipers); landing miss 21.3 m → 6.9 m on 171 held-out series; 13,255 rollbacks; 79 tests.
+- **Figures quoted in the docs** (re-pull them if the data or method changes): C9 Op on Lotus defense 2 of 134 vs typical VCT 2025 team 8%; Haven 30 of 80 vs 19%; OXY 93 of 96 Op rounds; NRG Odin on Lotus defense 47 of 117 vs 11%; neT turret near Mid Boiler 25 of 26 vs typical Killjoy 64%; Viper wall typical = 100% (other 21 VCT 2025 Vipers); landing miss 21.3 m → 6.9 m on 171 held-out series; 13,255 rollbacks; 80 tests.
 
 ## Data (GRID): hard rules
 - Lives at `$STL_DATA_DIR` = `/Users/eli/hackathon/stl-hackathon-2026-grid-starter` (sparse: val, val-ability-supplements, meta), outside the repo. Read its `AGENTS.md`/README for the format.
