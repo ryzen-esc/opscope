@@ -40,16 +40,26 @@ export function splitIn(node, { delay = 120, stagger = 50 } = {}) {
   const text = node.textContent;
   node.textContent = "";
   node.setAttribute("aria-label", text);
-  [...text].forEach((c, i) => {
-    const s = document.createElement("span");
-    s.className = "ch";
-    s.setAttribute("aria-hidden", "true");
-    s.textContent = c === " " ? " " : c;
-    node.appendChild(s);
-    if (!reduced) s.animate([{ transform: "translateY(55%)", opacity: 0, filter: "blur(8px)" },
-      { transform: "none", opacity: 1, filter: "blur(0)" }],
-      { duration: 900, delay: delay + i * stagger, fill: "both", easing: "cubic-bezier(.2,.8,.2,1)" });
-  });
+  // Characters are grouped per word (each word kept on one line), so a long title wraps between words, never inside one.
+  let i = 0;
+  for (const part of text.split(/(\s+)/)) {
+    if (!part) continue;
+    if (/^\s+$/.test(part)) { node.appendChild(document.createTextNode(" ")); i++; continue; }
+    const w = document.createElement("span");
+    w.className = "wd";
+    w.setAttribute("aria-hidden", "true");
+    for (const c of part) {
+      const s = document.createElement("span");
+      s.className = "ch";
+      s.textContent = c;
+      w.appendChild(s);
+      if (!reduced) s.animate([{ transform: "translateY(55%)", opacity: 0, filter: "blur(8px)" },
+        { transform: "none", opacity: 1, filter: "blur(0)" }],
+        { duration: 900, delay: delay + i * stagger, fill: "both", easing: "cubic-bezier(.2,.8,.2,1)" });
+      i++;
+    }
+    node.appendChild(w);
+  }
 }
 
 let lenis = null;

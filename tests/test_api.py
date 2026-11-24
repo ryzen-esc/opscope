@@ -268,3 +268,15 @@ def test_map_pool_compares_each_side_with_the_typical_team(real):
     assert all(h["opp"] == "97" for h in lotus["history"])
     full = next(m for m in rep["pool"] if m["map"] == "lotus")
     assert lotus["sides"]["attacker"]["base"] == full["sides"]["attacker"]["base"]
+
+
+def test_method_page_carries_the_documented_figures(real):
+    m = real.get("/api/method").json()
+    assert m["pipeline"]["rollbacks"] == 13255  # quoted in README/CLAUDE.md
+    lm = m["landing"]
+    assert (lm["median_cast_m"], lm["median_model_m"], lm["test_series"]) == (21.3, 6.9, 171)
+    assert len(lm["by_ability"]) == lm["abilities"] and all(a["n"] > 0 for a in lm["by_ability"])
+    ex = m["example"]  # the worked example is a real finding, with everything the evidence bar needs
+    assert (ex["map"], ex["side"], ex["k"], ex["n"]) == ("haven", "defender", 30, 80)
+    assert ex["lo"] <= ex["rate"] <= ex["hi"] and (ex["base"] < ex["lo"] or ex["base"] > ex["hi"])
+    assert m["rules"]["min_sample"] == 8 and m["rules"]["eco_below"] < m["rules"]["full_from"]

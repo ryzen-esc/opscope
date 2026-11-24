@@ -37,6 +37,7 @@ const scope = (f = {}) => ({ maps: f.maps, opponents: f.opponents, patches: f.pa
 
 export const api = {
   meta: () => get("/api/meta"),
+  method: () => get("/api/method"),
   filters: (team) => get(`/api/team/${encodeURIComponent(team)}/filters`),
   map: (name) => get(`/api/map/${encodeURIComponent(name)}`),
   report: (team, f) => get("/api/report", { team, ...scope(f) }),

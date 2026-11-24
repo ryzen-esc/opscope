@@ -23,6 +23,7 @@ from opscope.maps import aggression
 
 TIME_BUCKETS = [(-1e9, 20, "0–20s"), (20, 40, "20–40s"), (40, 60, "40–60s"), (60, 1e9, "60s+")]
 BUY_CLASSES = ["pistol", "eco", "half", "full"]
+ECO_BELOW, FULL_FROM = 6000, 18000  # team loadout value; rounds 1 and 13 are pistols whatever the loadout
 
 
 def time_bucket(t: pd.Series) -> pd.Series:
@@ -32,7 +33,7 @@ def time_bucket(t: pd.Series) -> pd.Series:
 
 
 def buy_class(loadout: pd.Series, round_num: pd.Series) -> pd.Series:
-    out = np.select([loadout < 6000, loadout < 18000], ["eco", "half"], default="full")
+    out = np.select([loadout < ECO_BELOW, loadout < FULL_FROM], ["eco", "half"], default="full")
     out = np.where(round_num.isin([1, 13]), "pistol", out)
     return pd.Series(out, index=loadout.index, dtype="string")
 

@@ -110,6 +110,12 @@ def meta(req: Request):
 
 
 @endpoint
+def method(req: Request):
+    from opscope.present import method
+    return method()
+
+
+@endpoint
 def team_filters(req: Request):
     from opscope.present import team_filters, team_labels
     tid = req.path_params["team_id"]
@@ -161,6 +167,7 @@ def utility(req: Request):
 
 routes = [
     Route("/api/meta", meta),
+    Route("/api/method", method),
     Route("/api/team/{team_id}/filters", team_filters),
     Route("/api/map/{map}", map_geometry),
     Route("/api/report", report),

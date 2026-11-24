@@ -121,6 +121,32 @@ def meta() -> dict:
     }
 
 
+@cache
+def method() -> dict:
+    """How it works: the pipeline numbers, the rules, the landing check and one real finding to read as an example."""
+    from opscope.analytics.operator import ECO_BELOW, FULL_FROM
+    from opscope.analytics.stats import TYPICAL_MIN_ROUNDS, TYPICAL_MIN_TEAMS
+    from opscope.zones import SITE_RADIUS_CM
+    m = meta()
+    lm = landing_model()
+    val = lm["validation"]
+    rep = report(Scope(team_id="79", side=None))
+    ins = rep.get("insights", [])
+    example = next((i for i in ins if i["category"] == "Operator" and i["map"] == "haven" and i["side"] == "defender"),
+                   ins[0] if ins else None)
+    return {
+        "pipeline": m["pipeline"], "summary": m["summary"],
+        "example": example, "example_team": rep.get("name"),
+        "rules": {**m["rules"], "typical_min_rounds": TYPICAL_MIN_ROUNDS, "typical_min_teams": TYPICAL_MIN_TEAMS,
+                  "site_radius_m": SITE_RADIUS_CM // 100, "eco_below": ECO_BELOW, "full_from": FULL_FROM},
+        "sites": {"plants": len(plant_sites()), "maps": len(sites())},
+        "landing": {"pairs": lm["pairs"], "abilities": len(lm["model"]), "test_series": val["test_series"],
+                    "test_casts": val["test_casts"], "median_cast_m": val["median_cast_m"],
+                    "median_fixed_m": val["median_fixed_m"], "median_model_m": val["median_model_m"],
+                    "by_ability": [{"ability": a.replace("-", " ").title(), **v} for a, v in sorted(val["abilities"].items())]},
+    }
+
+
 def team_filters(team_id: str) -> dict:
     """Options for the filter bar: maps played, opponents, patches and events (with counts)."""
     tr = team_rounds()

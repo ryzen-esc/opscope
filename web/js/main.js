@@ -1,6 +1,7 @@
 // App shell: URL state (?team=…&view=…), the team palette, view switching and loading/setup screens.
 import { api, ApiError } from "./api.js";
 import { renderDashboard } from "./dashboard.js";
+import { renderMethod } from "./method.js";
 import { esc, renderOverview } from "./overview.js";
 import { scrollToTop, smoothScroll } from "./motion.js";
 import { setupPalette } from "./palette.js";
@@ -77,16 +78,14 @@ async function render() {
   document.title = `${label} · OpScope`;
   scrollToTop();
 
-  if (view === "method") {
-    app.innerHTML = `<section class="soon"><div><div class="kicker">Later build step</div><h2>How it works</h2>
-      <p>The method and its limits.</p>
-      <p style="margin-top:22px"><a class="btn" href="?team=${encodeURIComponent(team)}" id="back">Back to the overview</a></p></div></section>`;
-    app.querySelector("#back").addEventListener("click", (e) => { e.preventDefault(); navigate({ view: "overview" }); });
-    return;
-  }
-
-  app.innerHTML = LOADING(`Building the scouting report for ${label}…`);
+  app.innerHTML = LOADING(view === "method" ? "Loading the method…" : `Building the scouting report for ${label}…`);
   try {
+    if (view === "method") {
+      const m = await api.method();
+      if (token !== renderToken) return;
+      dispose = renderMethod(app, { m, go: (v) => navigate({ view: v }) });
+      return;
+    }
     const rep = await api.report(team, filters);
     if (token !== renderToken) return;
     const isCurrent = () => token === renderToken;
