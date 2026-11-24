@@ -58,8 +58,10 @@ config `opscope-web` in `/Users/eli/hackathon/.claude/launch.json`. Plain HTML/C
     sit at the start, real time in the tooltip). Same round labels / hover / watch-one-round as Operator.
   - **Map pool** (`pool.js`): rail = every map played, most played first, with record and compact attack/defense
     bars (round wins vs the **typical team on that map and side**, `insights.map_sides`, same comparison rule; ▲/▼ only
-    when the 95% range clears it with 8+ rounds, the tendency rule). "All maps" = side-balance chart in the stage
-    (x attack, y defense; ring = typical, line = gap; size = rounds); strip lists the sides that stand out. A map =
+    when the 95% range clears it with 8+ rounds, the tendency rule). "All maps" = a summary in the stage (`.mp-sum`):
+    overall round wins per side vs typical on the same maps (each map's typical rate weighted by the team's rounds there),
+    then a card per side that stands out, strongest first (gap = range edge to typical); strip = recent form (last 10
+    games, any map). Eli rejected a side-balance scatter for this view ("weird to look at": crossing lines). A map =
     minimap with each site's share of plants, card with both evidence bars + link to its tendencies in Briefing
     (clears the side so the count matches), strip = every game (date, score, opponent) and comps (first round's five
     agents). Chip badges = maps played. Pistols = rounds 1 and 13. GRID has no veto data: "maps played", never picks.

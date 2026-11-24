@@ -462,3 +462,18 @@ button.mp-game { cursor: pointer } button.mp-game:hover { border-color: var(--li
 .mp-comps { flex: none; width: 290px; font-size: 12.5px; color: #c9d3dd }
 .mp-comps div + div { margin-top: 3px } .mp-comps span { font: 11px var(--mono); color: var(--faint); margin-left: 4px }
 .mp-comps .more { font: 11px var(--mono); color: var(--faint) }
+.mp-sum { position: absolute; inset: 64px 0 0 0; overflow-y: auto; padding: 8px 28px 28px; z-index: 1 }
+.mp-sum section { max-width: 980px; margin-bottom: 26px }
+.mp-sum section > .k { font: 600 10.5px var(--mono); letter-spacing: .14em; color: var(--dim); text-transform: uppercase; margin-bottom: 10px }
+.mp-ov { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; padding: 16px 20px 0; background: var(--panel);
+  border: 1px solid var(--line) }
+.mp-why { font-size: 12.5px; color: var(--faint); margin-top: 10px; max-width: 760px }
+.mp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px }
+.mp-card { text-align: left; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--grn); padding: 14px 16px 12px;
+  cursor: pointer; transition: border-color .2s }
+.mp-card.below { border-left-color: var(--atk) }
+.mp-card:hover { border-color: var(--line2) } .mp-card:hover .go { text-decoration: underline }
+.mp-card h4 { font: 800 24px/1.1 var(--disp); text-transform: uppercase; letter-spacing: .03em; margin: 8px 0 4px }
+.mp-card .mp-ch b { font-size: 28px }
+.mp-card .evbar { margin: 14px 0 10px }
+.mp-card .go { font: 600 12px var(--body); color: var(--def) }
