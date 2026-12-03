@@ -191,7 +191,7 @@ export function renderPool(ui, { rep, params, setParams, goTab, tip, filterBanne
     const c = ui.card;
     c.classList.remove("in");
     ui.stage.classList.add("carded");
-    const flags = SIDES.map(([s, , w]) => standsText(p.sides[s], w) && `${standsText(p.sides[s], w)}: ${pct(p.sides[s].k / p.sides[s].n)} vs ${pct(p.sides[s].base)}`).filter(Boolean);
+    const flags = shown().map(([s, , w]) => standsText(p.sides[s], w) && `${standsText(p.sides[s], w)}: ${pct(p.sides[s].k / p.sides[s].n)} vs ${pct(p.sides[s].base)}`).filter(Boolean);
     c.innerHTML = `<button class="x" type="button" aria-label="Back to all maps">×</button>
       <div class="k">Round wins · ${esc(title(p.map))}</div>
       ${shown().map(([s, cls, w]) => { const x = p.sides[s]; return `<div class="mp-cside">
