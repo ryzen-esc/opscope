@@ -20,8 +20,8 @@ Public repo: **https://github.com/ryzen-esc/opscope**.
      app" run config starts `opscope.server`; README, METHODOLOGY, DEVPOST, DEMO_SCRIPT (rewritten for the web app),
      the checklist and `.junie/guidelines.md` describe the web app. Fresh-clone check passed Dec 3 (setup steps without a
      cache, two-series build, every view renders with traced minimaps, no console errors). Map pool / How it works /
-     polish reviewed Dec 3 (4 fixes). **Next:** a dry run of `notes/DEMO_SCRIPT.md`, then Eli's part (play-test,
-     screenshots, video, Devpost).
+     polish reviewed Dec 3 (4 fixes); demo dry run done Dec 3 at 1400×900 (map no longer runs under the card/panel; tips in
+     the script). **Next:** Eli's part (play-test, screenshots, video, Devpost).
 - **Eli's review style:** he reviews each step in Chrome (`http://127.0.0.1:8000/…`) and sends screenshots of anything
   confusing. Every question so far was a real gap (see "Lessons" below); answer from the data, then offer the fix.
 - **Left for Eli (`notes/SUBMISSION_CHECKLIST.md`):** play-test, screenshots (after the redesign), demo video from
