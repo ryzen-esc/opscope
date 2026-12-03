@@ -5,23 +5,24 @@ Eli's entry in the **Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026** (Devp
 **Deadline: Jan 12, 2027, 11:00am PT** (aim to submit by Jan 9). Judging Jan 27–Feb 3, 2027.
 Public repo: **https://github.com/ryzen-esc/opscope**.
 
-## Where things stand (checkpoint: Nov 24, 2026)
-- **Redesign in progress: a new web app replaces the Streamlit UI.** Analytics and numbers are unchanged, except one
-  approved fix (Nov 24): `stats.wilson` is exact at k = 0 / k = n, which removed fake "0 of n vs typical 0%" findings
-  (C9 unaffected; doc figures unchanged). 83 tests pass (`uv run pytest`). Everything through the Nov 24 review fixes
-  is pushed; the Map pool tab and How it works page (Nov 24) are local only. Ask Eli before pushing anything new.
+## Where things stand (checkpoint: Dec 3, 2026)
+- **The web app is the product; Streamlit is retired (Dec 3).** Analytics and numbers are unchanged since the redesign,
+  except one approved fix (Nov 24): `stats.wilson` is exact at k = 0 / k = n, which removed fake "0 of n vs typical 0%"
+  findings (C9 unaffected; doc figures unchanged). 81 tests pass (`uv run pytest`). Everything through the Nov 24 review
+  fixes is pushed; Map pool, How it works, polish and step 8 are local only. Ask Eli before pushing anything new.
 - **Plan** (approved by Eli; full text in `/Users/eli/.claude/plans/a-look-good-as-expressive-riddle-of-d17ce326-734c-4f59-8f9c-47ddc1d32f21.md`):
   1. ✅ Accurate maps (official minimap frame + traced minimaps). 2. ✅ JSON API + local server. 3. ✅ Overview story.
   4. ✅ Dashboard + Briefing tab. 5. ✅ Operator tab + round clock. 6. ✅ Utility tab.
   7. ✅ Map pool tab (Eli picked layout "B · list + map" from 4 mockups, Nov 24). ✅ How it works page (Nov 24, reviewed).
-     ✅ Polish (Nov 24, awaiting Eli's review): stage loader, narrow layouts, keyboard help, fades. **Next:** step 8.
-  8. Retire Streamlit: remove `app.py`, `views/`, Streamlit-only `ui/` code, `.streamlit/`, the dependency and
-     `tests/test_app.py`; update `.run/` configs, README run steps (`uv run opscope`), METHODOLOGY references,
-     `notes/DEMO_SCRIPT.md`, `SUBMISSION_CHECKLIST.md`, AI_SHOWCASE/DEVPOST tool lists, and this file. Then the final check.
+     ✅ Polish (Nov 24, awaiting Eli's review): stage loader, narrow layouts, keyboard help, fades.
+  8. ✅ Retire Streamlit (Dec 3): `app.py`, `views/`, `src/opscope/ui/`, `.streamlit/`, `assets/` (duplicate icon),
+     `tests/test_app.py`, streamlit + plotly removed; `maps.py` keeps only `spawns` and `aggression`; PyCharm's "OpScope
+     app" run config starts `opscope.server`; README, METHODOLOGY, DEVPOST, DEMO_SCRIPT (rewritten for the web app),
+     the checklist and `.junie/guidelines.md` describe the web app. **Next:** the final check (fresh clone).
 - **Eli's review style:** he reviews each step in Chrome (`http://127.0.0.1:8000/…`) and sends screenshots of anything
   confusing. Every question so far was a real gap (see "Lessons" below); answer from the data, then offer the fix.
 - **Left for Eli (`notes/SUBMISSION_CHECKLIST.md`):** play-test, screenshots (after the redesign), demo video from
-  `notes/DEMO_SCRIPT.md` (needs rewriting for the new app), Devpost from `notes/DEVPOST.md`.
+  `notes/DEMO_SCRIPT.md` (rewritten for the web app Dec 3), Devpost from `notes/DEVPOST.md`.
 - **Before submitting:** fresh clone in the scratchpad → `uv sync` → `uv run pytest` → small build
   (`--series 2748746 --series 2972877`) → `uv run opscope` renders every view; re-check every number quoted in the docs.
 
@@ -83,7 +84,6 @@ config `opscope-web` in `/Users/eli/hackathon/.claude/launch.json`. Plain HTML/C
 - **Changed hands:** Operator round info carries `buyers` (everyone holding the gun at buy end). Watching one round, if
   a kill line's shooter isn't a buyer, the panel says "The Operator changed hands between teammates: OXY bought it, mitch
   fired it (2 kills). GRID doesn't record drops…" (Pearl vs FURIA, map round 11, checked in the raw inventories).
-- The **Streamlit app** (`app.py`, `views/`, `ui/`) still exists and works until step 8; don't spend effort on it.
 
 ## Lessons from Eli's reviews (keep doing these)
 - Maps were mirrored: GRID x/y map to the minimap with axes swapped. Fixed with the valorant-api transform (see Design).
@@ -93,8 +93,7 @@ config `opscope-web` in `/Users/eli/hackathon/.claude/launch.json`. Plain HTML/C
 
 ## Design (Nov 23 design pass)
 - **Style:** "tactical dossier", chosen by Eli from mockups: dark navy (`#0b0f14`), cyan accent `#00AEEF` (= defense),
-  red = attack, amber = "pay attention"; Chakra Petch headings, Inter body, JetBrains Mono numbers (Google Fonts via
-  `.streamlit/config.toml`); cut-corner panels; reticle logo (`assets/opscope-icon.svg`).
+  red = attack, amber = "pay attention"; cut-corner panels; reticle logo (`web/img/opscope-icon.svg`).
 - **Signature:** the **evidence bar** on every finding: the team's rate, its Wilson 95% range (shaded) and a grey tick for
   the typical team. Category labels shown to users: Gun choice / Utility habit / Plant site (internal: Operator/Utility/Attack).
 - **Layout chosen by Eli:** "Briefing" (key insight first, details on demand), over tabbed / map board / ranked feed.
@@ -113,23 +112,15 @@ config `opscope-web` in `/Users/eli/hackathon/.claude/launch.json`. Plain HTML/C
   Display headings, Inter body, JetBrains Mono numbers (Google Fonts). Time in round uses a cool ramp (light blue → purple),
   so red only means attack and kills. Evidence bar = `web/js/evidence.js`; map renderer = `web/js/map.js` (`drawMap`,
   `focus` with camera clamped inside the map, `pulse`, `highlightSite`, `findingAt`).
-- **Legacy Streamlit code (until step 8):** `ui/theme.py` (palette, Plotly template `opscope`, `chart()` which must be used instead of `st.plotly_chart`
-  because Streamlit's chart theme overrides the template, `count_axis()` for whole-number axes); `ui/brand.py` (icon,
-  wordmark, splash); `ui/cards.py` (all CSS, `evidence_bar`, `brief_card`, `plan_rows`, `dossier_header`, `page_header`,
-  `insight_card`, `rate_card`, `map_key`, `pipeline`, `evidence_anatomy`); `ui/links.py` ("View the …" links: a button
-  callback sets the target page's widget keys (`side`, `weapon`, `op_map`, `util_class`, `util_phase`, `util_map`,
-  `report_map_{team_id}`) plus a pending page, and the report calls `follow_link()` at its top to `st.switch_page`);
-  `ui/filters.py` (`sidebar(side_applies=)`, `quick_picks`); `ui/minimap.py` (smoothed floor + wall outlines, ATK/DEF
-  badges, `add_sites` with A/B/C letters, kill lines with shooter ring).
 
 Judging (equal weight): technical implementation (incl. depth of JetBrains tool use), design (complete product), impact, idea, and presentation (demo under 3 min). Bonus $1k: "Best AI-Powered Workflow Story", covered by `AI_SHOWCASE.md` (+ the dated log in `notes/AI_WORKFLOW_LOG.md`).
 
 ## Docs in the repo (keep them consistent with the code)
 - `README.md`: judge-facing (what it does, findings, run steps, JetBrains tools, credits).
-- `METHODOLOGY.md`: full method + validation + limits. `views/about.py` is the in-app short version.
+- `METHODOLOGY.md`: full method + validation + limits. The How it works page (`web/js/method.js`) is the in-app short version.
 - `AI_SHOWCASE.md`: the AI workflow story, written in Eli's voice. `notes/AI_WORKFLOW_LOG.md`: add a row for each notable AI step.
 - `notes/`: `PLAN.md` (original roadmap M1–M6), `DEVPOST.md`, `DEMO_SCRIPT.md`, `SUBMISSION_CHECKLIST.md`.
-- **Figures quoted in the docs** (re-pull them if the data or method changes): C9 Op on Lotus defense 2 of 134 vs typical VCT 2025 team 8%; Haven 30 of 80 vs 19%; OXY 93 of 96 Op rounds; NRG Odin on Lotus defense 47 of 117 vs 11%; neT turret near Mid Boiler 25 of 26 vs typical Killjoy 64%; Viper wall typical = 100% (other 21 VCT 2025 Vipers); landing miss 21.3 m → 6.9 m on 171 held-out series; 13,255 rollbacks; 83 tests.
+- **Figures quoted in the docs** (re-pull them if the data or method changes): C9 Op on Lotus defense 2 of 134 vs typical VCT 2025 team 8%; Haven 30 of 80 vs 19%; OXY 93 of 96 Op rounds; NRG Odin on Lotus defense 47 of 117 vs 11%; neT turret near Mid Boiler 25 of 26 vs typical Killjoy 64%; Viper wall typical = 100% (other 21 VCT 2025 Vipers); landing miss 21.3 m → 6.9 m on 171 held-out series; 13,255 rollbacks; 81 tests.
 
 ## Data (GRID): hard rules
 - Lives at `$STL_DATA_DIR` = `/Users/eli/hackathon/stl-hackathon-2026-grid-starter` (sparse: val, val-ability-supplements, meta), outside the repo. Read its `AGENTS.md`/README for the format.
@@ -153,19 +144,17 @@ Judging (equal weight): technical implementation (incl. depth of JetBrains tool 
   - `landing.py`: validated landing model. `roster.py`: rosters per event and departed flags. `stats.py`: Wilson, `typical_rate`.
 - **Comparison rule:** a team is compared with the **typical other team** (median of per-team rates, 16+ rounds, at least 4 teams, else pooled) in the **same tier and season**. Multi-season teams are compared season by season, weighted by rounds. The habit baseline = median same-spot share of **other teams'** players, following the Patch/Event filters.
 - `zones.py`: bomb sites (k-means on 28,952 plants) + `nearest_callout` (a site centre within 8 m wins, else the nearest callout within 25 m). valorant-api.com uses the **same x/y as GRID**.
-- **New web app (redesign in progress, Nov 23):** `present.py` builds each page's JSON (report, operator, utility, meta, team filters; positions/kills/casts carry view-frame `at`, time `t` (negative = buy phase) and a round index for the timeline). `api.py` serves it (Starlette, gzip; list filters repeat the param, `side` = attacker/defender/both, default defender; missing cache → 503 with setup steps; `TrustedHostMiddleware`
+- **Web app:** `present.py` builds each page's JSON (report, operator, utility, meta, team filters; positions/kills/casts carry view-frame `at`, time `t` (negative = buy phase) and a round index for the timeline). `api.py` serves it (Starlette, gzip; list filters repeat the param, `side` = attacker/defender/both, default defender; missing cache → 503 with setup steps; `TrustedHostMiddleware`
 answers only Host 127.0.0.1/localhost, against DNS rebinding, so tests use `base_url="http://127.0.0.1"`). Plan items
-carry `index` = their finding's position in `insights` (findings can share map/side/category/k/n). `server.py`: `uv run opscope` serves `web/` + the API on 127.0.0.1:8000. Preview config `opscope-web`. Plan: overview story → dashboard with a scrubbable timeline; Streamlit is retired once the new site covers everything.
-- `geometry.py`: the official minimap frame (`to_minimap`, `to_view`), traced minimap layers (`map_geometry`: floor rings, props, site zones, spawns, sites, callouts) with a data-drawn fallback. `maps.py`: old data-drawn backdrop (Streamlit), spawns, aggression. `ui/`: minimap layers, cards, sidebar filters.
+carry `index` = their finding's position in `insights` (findings can share map/side/category/k/n). `server.py`: `uv run opscope` serves `web/` + the API on 127.0.0.1:8000. Preview config `opscope-web`.
+- `geometry.py`: the official minimap frame (`to_minimap`, `to_view`), traced minimap layers (`map_geometry`: floor rings, props, site zones, spawns, sites, callouts) with a data-drawn fallback. `maps.py`: spawns, aggression.
 - **Positions only exist at events** (dealing damage, taking damage, ability casts, plants; GRID has no missed shots or movement), ±1–4 m. Always state coverage ("seen in k of n rounds").
 
 ## Gotchas
 - `df.map` is the DataFrame method: always write `df["map"]`.
 - Web front end (`web/css/app.css`): every class is global. Names already used for page-level layout (`.bar` = top nav, `.soon` = full-screen placeholder, `.story` = overview scroll layout, `.stage`, `.step`, `.row`) have clashed three times with small components: grep the CSS before naming a class.
 - Empty pandas frames: build boolean masks with an explicit `dtype=bool`.
-- Streamlit multiselects keep stale values: key them by their context. `use_container_width` is deprecated; use `width="stretch"`.
-- Library code under `src/` isn't hot-reloaded by Streamlit: restart the preview server after changing it.
-- New web app: `uv run opscope` has no auto-reload. After changing `src/` (e.g. `present.py`, `api.py`), restart it
+- `uv run opscope` has no auto-reload. After changing `src/` (e.g. `present.py`, `api.py`), restart it
   (preview: `preview_stop` + `preview_start opscope-web`). Front-end files need only a reload (the server sends
   `Cache-Control: no-cache`). Payloads are `lru_cache`d per scope inside the process.
 - Map geometry is cached as JSON in `cache/v1/geometry/` keyed by `GEOMETRY_VERSION`; bump it when the tracing or the
@@ -174,14 +163,11 @@ carry `index` = their finding's position in `insights` (findings can share map/s
   `document.getAnimations().forEach(a => a.finish())` before screenshots. Lenis fights `window.scrollTo`; real wheel
   scrolling works. Dispatch synthetic key events on `document.body`, not `document`.
 - The preview server started from this app gets stopped when the app closes its Browser pane; if Eli says the page won't
-  load, check `lsof -iTCP:8501` and restart it. Eli can also run `uv run streamlit run app.py` himself.
-- Plotly needs `automargin` (set in the template) and maps use `constrain="domain"` so spawn badges never get clipped.
-- Changing a widget's options can strand its session value; key widgets by their context (e.g. `report_map_{team_id}`,
-  the Utility agents multiselect).
-- The preview launch config lives at `/Users/eli/hackathon/.claude/launch.json` (name `opscope`, port 8501). PyCharm's "OpScope app" run config uses port 8502.
+  load, check `lsof -iTCP:8000` and restart it. Eli can also run `uv run opscope` himself.
+- The preview launch config lives at `/Users/eli/hackathon/.claude/launch.json` (`opscope-web`, port 8000). PyCharm's "OpScope app" run config starts the web app on port 8000.
 
 ## Tools and workflow
-- **Stack:** Python 3.14, uv, pandas 3, pyarrow, starlette + uvicorn (web app), pillow (minimap tracing), pytest + httpx2; plotly/streamlit until step 8. PyCharm project files are committed (`.idea/`: src = source root, cache excluded; shared run configs in `.run/`). Junie guidelines are in `.junie/guidelines.md`.
+- **Stack:** Python 3.14, uv, pandas 3, pyarrow, starlette + uvicorn (web app), pillow (minimap tracing), pytest + httpx2. PyCharm project files are committed (`.idea/`: src = source root, cache excluded; shared run configs in `.run/`). Junie guidelines are in `.junie/guidelines.md`.
 - **JetBrains AI Ultimate** is active until Jan 22, 2027, with detailed data collection **off** (decline any consent prompt). Junie (Code mode) edits and runs code; AI Assistant "Chat" mode can't touch files.
 - **Division of labour:** JetBrains AI drafts small, well-specified showcase tasks (tests, commit messages, docs); Claude Code reviews and fixes them critically; core analytics stay with Claude. Log both honestly in `notes/AI_WORKFLOW_LOG.md`.
 - **Git:**
