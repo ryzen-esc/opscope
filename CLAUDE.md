@@ -18,7 +18,9 @@ Public repo: **https://github.com/ryzen-esc/opscope**.
   8. ✅ Retire Streamlit (Dec 3): `app.py`, `views/`, `src/opscope/ui/`, `.streamlit/`, `assets/` (duplicate icon),
      `tests/test_app.py`, streamlit + plotly removed; `maps.py` keeps only `spawns` and `aggression`; PyCharm's "OpScope
      app" run config starts `opscope.server`; README, METHODOLOGY, DEVPOST, DEMO_SCRIPT (rewritten for the web app),
-     the checklist and `.junie/guidelines.md` describe the web app. **Next:** the final check (fresh clone).
+     the checklist and `.junie/guidelines.md` describe the web app. Fresh-clone check passed Dec 3 (setup steps without a
+     cache, two-series build, every view renders with traced minimaps, no console errors). **Next:** Eli's part
+     (play-test, screenshots, video, Devpost) and a review of the Map pool / How it works / polish work.
 - **Eli's review style:** he reviews each step in Chrome (`http://127.0.0.1:8000/…`) and sends screenshots of anything
   confusing. Every question so far was a real gap (see "Lessons" below); answer from the data, then offer the fix.
 - **Left for Eli (`notes/SUBMISSION_CHECKLIST.md`):** play-test, screenshots (after the redesign), demo video from

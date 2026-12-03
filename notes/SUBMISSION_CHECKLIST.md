@@ -15,7 +15,7 @@
 ## Before pushing (all passed Nov 23, 2026; re-run before submitting)
 - [x] `git ls-files | grep -Ei '\.(zst|jsonl|parquet|sqlite|duckdb)$|stl-hackathon-2026-grid-starter'` prints nothing.
 - [x] `uv run pytest` passes (81 tests on Dec 3, after retiring Streamlit).
-- [ ] A fresh clone in a temp folder → follow the README run steps → `uv run opscope` opens and every view renders (tests the judge's path end to end; re-run for the web app).
+- [x] A fresh clone in a temp folder → follow the README run steps → `uv run opscope` opens and every view renders (Dec 3, web app: 65 pass / 16 skip before the cache, setup steps shown, two-series build, traced minimaps, no console errors).
 - [x] `.idea/` and `.junie/` are committed (the rules encourage it); `.idea/workspace.xml` is not.
 - [x] LICENSE (MIT) is at the root.
 - [x] No school email in commit history (noreply address only).
