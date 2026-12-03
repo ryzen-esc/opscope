@@ -27,7 +27,7 @@ Every number shows its sample ("30 of 80 rounds"). Teams are compared only with 
   - area names from community callouts, verified to share GRID's coordinates
   - a landing-spot model validated on held-out matches
 - **App:** a JSON API (Starlette) over the analytics, served on 127.0.0.1 only, and a front end in plain HTML, CSS and JavaScript with no build step. Map outlines are traced from the official minimaps on first use and kept in the local cache, never in the repo; offline, outlines are drawn from recorded positions.
-- **Tests:** 81, using synthetic events, including mutation-checked rollback tests, the map rotation for every layer, and API checks of every figure quoted here.
+- **Tests:** 82, using synthetic events, including mutation-checked rollback tests, the map rotation for every layer, and API checks of every figure quoted here.
 - **Tools:** built in **PyCharm** with **Junie**, **JetBrains AI Assistant** and **Claude Code**. See "JetBrains tools" below and AI_SHOWCASE.md.
 
 ## Challenges we ran into

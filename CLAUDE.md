@@ -8,8 +8,8 @@ Public repo: **https://github.com/ryzen-esc/opscope**.
 ## Where things stand (checkpoint: Dec 3, 2026)
 - **The web app is the product; Streamlit is retired (Dec 3).** Analytics and numbers are unchanged since the redesign,
   except one approved fix (Nov 24): `stats.wilson` is exact at k = 0 / k = n, which removed fake "0 of n vs typical 0%"
-  findings (C9 unaffected; doc figures unchanged). 81 tests pass (`uv run pytest`). Everything through the Nov 24 review
-  fixes is pushed; Map pool, How it works, polish and step 8 are local only. Ask Eli before pushing anything new.
+  findings (C9 unaffected; doc figures unchanged). 82 tests pass (`uv run pytest`). Everything through `9829e26` is
+  pushed; the Dec 3 Map pool / How it works review fixes are local only. Ask Eli before pushing anything new.
 - **Plan** (approved by Eli; full text in `/Users/eli/.claude/plans/a-look-good-as-expressive-riddle-of-d17ce326-734c-4f59-8f9c-47ddc1d32f21.md`):
   1. ✅ Accurate maps (official minimap frame + traced minimaps). 2. ✅ JSON API + local server. 3. ✅ Overview story.
   4. ✅ Dashboard + Briefing tab. 5. ✅ Operator tab + round clock. 6. ✅ Utility tab.
@@ -19,8 +19,9 @@ Public repo: **https://github.com/ryzen-esc/opscope**.
      `tests/test_app.py`, streamlit + plotly removed; `maps.py` keeps only `spawns` and `aggression`; PyCharm's "OpScope
      app" run config starts `opscope.server`; README, METHODOLOGY, DEVPOST, DEMO_SCRIPT (rewritten for the web app),
      the checklist and `.junie/guidelines.md` describe the web app. Fresh-clone check passed Dec 3 (setup steps without a
-     cache, two-series build, every view renders with traced minimaps, no console errors). **Next:** Eli's part
-     (play-test, screenshots, video, Devpost) and a review of the Map pool / How it works / polish work.
+     cache, two-series build, every view renders with traced minimaps, no console errors). Map pool / How it works /
+     polish reviewed Dec 3 (4 fixes). **Next:** a dry run of `notes/DEMO_SCRIPT.md`, then Eli's part (play-test,
+     screenshots, video, Devpost).
 - **Eli's review style:** he reviews each step in Chrome (`http://127.0.0.1:8000/…`) and sends screenshots of anything
   confusing. Every question so far was a real gap (see "Lessons" below); answer from the data, then offer the fix.
 - **Left for Eli (`notes/SUBMISSION_CHECKLIST.md`):** play-test, screenshots (after the redesign), demo video from
@@ -122,7 +123,7 @@ Judging (equal weight): technical implementation (incl. depth of JetBrains tool 
 - `METHODOLOGY.md`: full method + validation + limits. The How it works page (`web/js/method.js`) is the in-app short version.
 - `AI_SHOWCASE.md`: the AI workflow story, written in Eli's voice. `notes/AI_WORKFLOW_LOG.md`: add a row for each notable AI step.
 - `notes/`: `PLAN.md` (original roadmap M1–M6), `DEVPOST.md`, `DEMO_SCRIPT.md`, `SUBMISSION_CHECKLIST.md`.
-- **Figures quoted in the docs** (re-pull them if the data or method changes): C9 Op on Lotus defense 2 of 134 vs typical VCT 2025 team 8%; Haven 30 of 80 vs 19%; OXY 93 of 96 Op rounds; NRG Odin on Lotus defense 47 of 117 vs 11%; neT turret near Mid Boiler 25 of 26 vs typical Killjoy 64%; Viper wall typical = 100% (other 21 VCT 2025 Vipers); landing miss 21.3 m → 6.9 m on 171 held-out series; 13,255 rollbacks; 81 tests.
+- **Figures quoted in the docs** (re-pull them if the data or method changes): C9 Op on Lotus defense 2 of 134 vs typical VCT 2025 team 8%; Haven 30 of 80 vs 19%; OXY 93 of 96 Op rounds; NRG Odin on Lotus defense 47 of 117 vs 11%; neT turret near Mid Boiler 25 of 26 vs typical Killjoy 64%; Viper wall typical = 100% (other 21 VCT 2025 Vipers); landing miss 21.3 m → 6.9 m on 171 held-out series; 13,255 rollbacks; 82 tests.
 
 ## Data (GRID): hard rules
 - Lives at `$STL_DATA_DIR` = `/Users/eli/hackathon/stl-hackathon-2026-grid-starter` (sparse: val, val-ability-supplements, meta), outside the repo. Read its `AGENTS.md`/README for the format.

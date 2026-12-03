@@ -45,7 +45,7 @@ uv run opscope                             # serves the app on http://127.0.0.1:
 
 If you open the app before building the cache, it shows these steps instead of an error. The app listens on 127.0.0.1 only; `uv run opscope --port 8001` picks another port, `--no-browser` skips opening a tab.
 
-**Tests:** `uv run pytest` (81 tests). They use synthetic GRID events; the tests that read your local cache (the API checks of the figures quoted here) are skipped when no cache exists.
+**Tests:** `uv run pytest` (82 tests). They use synthetic GRID events; the tests that read your local cache (the API checks of the figures quoted here) are skipped when no cache exists.
 
 In **PyCharm**, the shared run configurations in `.run/` (OpScope app, Build cache, Tests, Explore data) appear automatically.
 
