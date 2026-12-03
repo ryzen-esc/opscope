@@ -45,29 +45,29 @@ Every claim carries its sample: **"k of n rounds"**.
 
 - **Buy types** are by total team loadout at freeze end: eco under 6,000, full buy at 18,000 and up, and rounds 1 and 13 are pistol rounds. Win rates with and without a gun are compared **within full buys only**.
 
-## 3. Operator profiler
+## 3. Operator tab
 
 - **Ownership:** the primary weapon in each player's inventory at the end of the buy phase. Operator, Odin, Outlaw and Marshal are profiled separately.
 - **Survived with it:** a gun round counts when a holder is alive at round end with the gun still in their inventory. Rounds are counted once, even with two holders.
 - **Changed hands:** someone fired the gun who didn't buy it.
-- **Where it sits:** every recorded position of the holder in those rounds (when they dealt damage, took damage or cast an ability, with whatever weapon they had in hand), shown as a density with 3 m bins and a blur, filtered by time since the buy phase. Positions are sparse: the median first sighting of an Op holder is 32 s into the round, so the map always says how many rounds it covers.
+- **Where it sits:** every recorded moment of the holder in those rounds (when they dealt damage, took damage or cast an ability, with whatever weapon they had in hand) is a dot on the map, played back on a round clock by time since the buy phase. Events logged within a few milliseconds of each other are one moment (a trade shows both sides). Positions are sparse: the median first sighting of an Op holder is 32 s into the round, so the map always says how many rounds and maps it covers, and any one round can be replayed on its own.
 - **Setup style:** the holder's first position within 30 s, scored `d_def / (d_def + d_atk)`, where `d_def` and `d_atk` are distances to the median defender and attacker spawn. This works on three-site maps, where a single spawn-to-spawn axis would not. The team's median is ranked against other teams' setups (same tier and season) on that map and side: "further forward than X%" means closer to the enemy spawn, so higher scores are forward on defense and lower scores on attack. It is shown per side only, since pooling attack and defense setups would mean nothing.
 - **Kill sightlines:** each kill with the gun is drawn from shooter to victim.
 
-## 4. Utility profiler and habits
+## 4. Utility tab and habits
 
 - **Cast spot:** where the player stood when casting, from the supplement. For gap-flagged casts (usually the caster died right after), the closer movement sample is used.
 - **Ability types:** every ability in the data is classed as trap, recon, smoke, stall, flash, damage, movement, heal or other.
 - **Habit spots:** clustering of one player's casts of one ability on one map and side, where casts within **4 m** count as the same spot. Habits are counted in **rounds**, not casts, out of **rounds the player was on that agent**, so a rarely played agent can't look like a strong habit.
-- **League baseline for habits:** the first version ranked "neT's Viper wall goes up in the same spot 70 of 71 rounds" at the top of every report. It's true but useless: across the other 21 VCT 2025 Vipers with enough rounds, the typical one places that wall in the same spot in 100% of rounds, because it's a standard lineup. Now every habit is compared with the **median same-spot share of players on other teams, in the same tier and season, with that ability on that map and side** (following the Patch and Event filters), and is only listed when the player is reliably more predictable than that (same Wilson-gap rule).
+- **League baseline for habits:** the first version ranked "neT's Viper wall goes up in the same spot 70 of 71 rounds" at the top of every scouting report. It's true but useless: across the other 21 VCT 2025 Vipers with enough rounds, the typical one places that wall in the same spot in 100% of rounds, because it's a standard lineup. Now every habit is compared with the **median same-spot share of players on other teams, in the same tier and season, with that ability on that map and side** (following the Patch and Event filters), and is only listed when the player is reliably more predictable than that (same Wilson-gap rule).
 
 ## 5. Rosters
 
 Rosters change during a season, so team tendencies can mix lineups. For each event, a team's roster is the players who played at least 20% of its rounds there (a one-map substitute doesn't count), and the **latest roster** is the one from the team's most recent event in the data. For example, NRG used three lineups across VCT Americas 2025 (FNS and Verno left during the year; brawk and skuba joined).
 
 - Tendencies about players who aren't on the latest roster stay visible but are **marked** (e.g. "not on the roster after Stage 1 2025") and are **left out of the game plan**.
-- The report states the roster and its date ("as of their last match in the data"). The data can't know about changes after that.
-- Team-wide rates (Op usage, plant sites) still combine every lineup in the selected events; the report says when there's more than one, and the Event filter narrows it.
+- The overview states the roster and its date ("as of their last match in the data"). The data can't know about changes after that.
+- Team-wide rates (Op usage, plant sites) still combine every lineup in the selected events; the overview says when there's more than one, and the Event filter narrows it.
 
 ## 6. Bomb sites and named areas
 

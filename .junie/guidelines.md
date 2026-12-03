@@ -3,8 +3,9 @@
 VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains "Sky's The Limit" hackathon, Category 1).
 
 ## Stack
-- Python 3.14, uv, pandas 3 (pyarrow-backed strings), plotly, streamlit; tests with pytest (`uv run pytest`)
-- Dashboard: `app.py` (st.navigation) → pages in `views/`. Shared run configs live in `.run/`.
+- Python 3.14, uv, pandas 3 (pyarrow-backed strings), Starlette + uvicorn; tests with pytest (`uv run pytest`)
+- Web app: `uv run opscope` (`server.py`) serves `web/` (plain HTML/CSS/ES modules, no build step) and the JSON API
+  (`api.py`, payloads built in `present.py`) on 127.0.0.1:8000. Shared run configs live in `.run/`.
 - Roadmap: `notes/PLAN.md`. Current status: `CLAUDE.md`.
 
 ## Code map (`src/opscope/`)
@@ -14,7 +15,8 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains "Sky's The Limit" 
 - `load.py`: `load()` returns a `Dataset` of DataFrames. `taxonomy.py`: weapon groups and ability → utility class.
 - `analytics/`: `operator.py` (Scope → OperatorReport, `team_rounds`, `league_scope`, `season_weighted_rate`), `utility.py` (habits), `insights.py` (ranked insights), `antistrat.py` (game plan), `landing.py` (landing estimates), `roster.py` (rosters per event), `stats.py` (Wilson interval, `typical_rate`, "k of n" text).
 - `zones.py` + `sites.yaml`/`callouts.yaml`: bomb sites and area names. Comparisons are always with the typical *other* team in the same tier and season.
-- `maps.py`: data-drawn backdrop, spawns, aggression. `ui/`: minimap, cards, filters.
+- `maps.py`: spawns, aggression. `geometry.py`: the official minimap frame (`to_view`) and traced map outlines; every
+  map layer goes through `to_view`.
 
 ## Testing rules
 - Tests use **synthetic** GRID envelopes built in `tests/fixtures.py`. Never put real data (or excerpts) in tests or prompts.
@@ -30,5 +32,5 @@ VALORANT scouting tool for Cloud9 coaches (Cloud9 x JetBrains "Sky's The Limit" 
 
 ## Product rules
 - Every insight shown to coaches must display its sample size (e.g. "48 of 64 rounds").
-- Show insights visually (heatmaps, charts, counts), not as chatbot text.
+- Show insights visually (maps, evidence bars, counts), not as chatbot text.
 - Keep the UI usable by coaches with no technical background.

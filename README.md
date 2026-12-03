@@ -5,18 +5,22 @@ Built for the Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026, Category 1 (T
 
 Coaches spend hours scrubbing VODs to answer questions like *"Who holds the Op on their Haven defense, and where?"* or *"Where does their Killjoy put her nanoswarm?"*. OpScope answers them in seconds, and every answer shows its evidence: **"30 of 80 defense rounds"**, compared with other teams in the same tier and season.
 
-<!-- Screenshots: add docs/screenshots/report.png, operator.png, utility.png (see notes/SUBMISSION_CHECKLIST.md) -->
+<!-- Screenshots: add docs/screenshots/overview.png, briefing.png, operator.png, utility.png (see notes/SUBMISSION_CHECKLIST.md) -->
 
 ## What it does
 
-| Page | What a coach gets |
-|---|---|
-| **Scouting report** | Pick an opponent and get a **game plan**: counters to their most unusual tendencies, each citing its sample. Then ranked key tendencies, the map pool, and a per-map breakdown of where they plant and which utility they place predictably. Pick Cloud9 and the same page becomes a **predictability check**: what an opponent scouting Cloud9 would see. |
-| **Operator profiler** | Who buys the Operator (or Odin, Outlaw, Marshal), how often per map and side vs the typical team in the same tier and season, where the holder sits by time in the round, kill sightlines, when it first fires, whether it changes hands, and full-buy win rate with and without it. |
-| **Utility profiler** | Where traps, recon, smokes, stalls and flashes are cast, before or during the round. **Habit spots** are utility a player puts in the same place round after round. For mollies, nanoswarms and other damaging utility, it shows a **validated estimate of where it lands**. |
-| **How it works** | The method and its limits, in plain language, with live pipeline numbers. |
+OpScope is a local web app. Pick a team (⌘K or Ctrl+K, or the quick picks) and it opens on an **overview**, then a **dashboard** with four tabs; **How it works** explains the method.
 
-Filters for team, opponent, map, side, patch and event apply everywhere. Each team is compared only with teams in its own **tier and season** (e.g. VCT 2025), and the report shows the team's latest roster in the data, marking tendencies of players who later left. Map areas are named the way players say them ("near B Main", "C Site").
+| View | What a coach gets |
+|---|---|
+| **Overview** | The team's dossier (record, roster, most-played map) and its **game plan**: counters to their most unusual tendencies, written from your side, each told over the map with its evidence. Pick Cloud9 and it becomes a **predictability check**: what an opponent scouting Cloud9 would see. |
+| **Briefing** | Every tendency, ranked: most unusual and best supported first. Selecting one flies the map to the spot and opens its evidence card and the counter, with a link to the round-by-round view behind it. Plant share per site vs the typical team along the bottom. |
+| **Operator** | Who buys the Operator (or Odin, Outlaw, Marshal), how often per map and side vs the typical team, first-shot timing, full-buy win rate with and without it, and whether it changes hands. A **round clock** plays every recorded moment of the holder and every kill with the gun by time in round; "Watch one round" replays a single round with what GRID recorded. |
+| **Utility** | Where traps, recon, smokes, stalls and flashes are cast, from the buy phase on, filterable by player. **Habit spots** are utility a player puts in the same place round after round; for mollies, nanoswarms and other damaging utility, a **validated estimate of where it lands**. |
+| **Map pool** | Every map played, with record and round wins per side vs the typical team on that map, the sides that stand out, plant share per site, every game and the comps used. |
+| **How it works** | The method and its limits in plain language, with live pipeline numbers and one real finding taken apart. |
+
+The opponent, event and patch filters recompute every number; map and side are view controls. Each team is compared only with teams in its own **tier and season** (e.g. VCT 2025), and tendencies of players who later left the roster are marked and kept out of the game plan. Map areas are named the way players say them ("near B Main", "C Site"), and every map view says how many rounds and maps it covers.
 
 ### A few things it found
 
@@ -36,12 +40,12 @@ cd opscope
 cp .env.example .env                       # set STL_DATA_DIR to the data clone's full path
 uv sync
 uv run python -m opscope.ingest.build      # ~4 min on 10 cores: builds the local cache in cache/ (gitignored)
-uv run streamlit run app.py                # opens http://localhost:8501
+uv run opscope                             # serves the app on http://127.0.0.1:8000 and opens it
 ```
 
-If you open the app before building the cache, it shows these steps instead of an error.
+If you open the app before building the cache, it shows these steps instead of an error. The app listens on 127.0.0.1 only; `uv run opscope --port 8001` picks another port, `--no-browser` skips opening a tab.
 
-**Tests:** `uv run pytest` (83 tests). They use synthetic GRID events; the tests that read your local cache (the page smoke test and the checks of the figures quoted here) are skipped when no cache exists.
+**Tests:** `uv run pytest` (81 tests). They use synthetic GRID events; the tests that read your local cache (the API checks of the figures quoted here) are skipped when no cache exists.
 
 In **PyCharm**, the shared run configurations in `.run/` (OpScope app, Build cache, Tests, Explore data) appear automatically.
 
@@ -53,8 +57,9 @@ src/opscope/
                replays GRID's rollback events so every map matches its official score
   analytics/   operator · utility · insights (typical-team comparison + ranking) · antistrat · landing
   zones.py     bomb sites from 29k plant positions; area names from map callouts
-  ui/          minimap layers, cards, shared filters
-views/         Streamlit pages
+  geometry.py  the official minimap frame, and map outlines traced from the minimaps
+  present.py   what each view shows, as JSON; api.py serves it, server.py runs it (Starlette + uvicorn)
+web/           the front end: plain HTML, CSS and ES modules, no build step
 tests/         pytest, synthetic fixtures only
 ```
 
@@ -72,7 +77,7 @@ Uses official GRID esports data provided for the hackathon (© GRID eSports GmbH
 Map callout names and positions (`src/opscope/callouts.yaml`) come from the community API at [valorant-api.com](https://valorant-api.com), which uses the same coordinate system as GRID. Bomb-site centres (`src/opscope/sites.yaml`) are averaged from plant positions and contain no match data.
 Map outlines are traced from the official minimap images published through valorant-api.com. OpScope downloads them on first use into the local, gitignored cache; they are not included in or redistributed by this repository. Without network access it falls back to outlines drawn from recorded player positions. Map placement uses each map's public minimap transform (`src/opscope/minimaps.yaml`). VALORANT and its maps are © Riot Games, Inc.; OpScope is not endorsed by Riot Games.
 
-Built with Python, pandas, Plotly and Streamlit, using PyCharm, Junie, JetBrains AI Assistant and Claude Code.
+Built with Python, pandas, Starlette and plain JavaScript (with [Lenis](https://github.com/darkroomengineering/lenis), MIT, for smooth scrolling), using PyCharm, Junie, JetBrains AI Assistant and Claude Code.
 
 ## License
 

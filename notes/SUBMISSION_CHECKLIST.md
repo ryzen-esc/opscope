@@ -2,9 +2,10 @@
 
 ## Things only Eli can do
 - [ ] **Screenshots** for the README: save to `docs/screenshots/`, then replace the comment near the top of `README.md` with the images.
-  - `report.png`: Scouting report, NRG, Game plan visible
-  - `operator.png`: Operator profiler, Cloud9 VCT, Haven defense
-  - `utility.png`: Utility profiler, Lotus defense, landing view
+  - `overview.png`: Overview, NRG, game plan Plan 02 (Odin near A Door) on the map
+  - `briefing.png`: Dashboard → Briefing, NRG, a finding selected with its evidence card
+  - `operator.png`: Operator tab, Cloud9 (VCT 2025), Haven defense, round clock mid-round
+  - `utility.png`: Utility tab, Cloud9, Lotus defense, Traps with habit rings (or Stalls in Landing view)
 - [ ] **Demo video** (under 3 min) following `notes/DEMO_SCRIPT.md`. Upload to YouTube as **Public**, and paste the link into Devpost.
 - [ ] **JetBrains tools:** decide what else to use them for (e.g. AI Assistant commit messages, a docs draft) and update the "JetBrains tools" lists in `README.md` and `notes/DEVPOST.md`. Mention JetBrains Air only if it's actually used.
 - [x] **AI training opt-out:** done for both JetBrains AI (detailed data collection off) and the Claude account used for Claude Code (claude.ai → Settings → Privacy).
@@ -13,8 +14,8 @@
 
 ## Before pushing (all passed Nov 23, 2026; re-run before submitting)
 - [x] `git ls-files | grep -Ei '\.(zst|jsonl|parquet|sqlite|duckdb)$|stl-hackathon-2026-grid-starter'` prints nothing.
-- [x] `uv run pytest` passes (83 tests on Nov 24).
-- [x] A fresh clone in a temp folder → follow the README run steps → the app opens (tests the judge's path end to end).
+- [x] `uv run pytest` passes (81 tests on Dec 3, after retiring Streamlit).
+- [ ] A fresh clone in a temp folder → follow the README run steps → `uv run opscope` opens and every view renders (tests the judge's path end to end; re-run for the web app).
 - [x] `.idea/` and `.junie/` are committed (the rules encourage it); `.idea/workspace.xml` is not.
 - [x] LICENSE (MIT) is at the root.
 - [x] No school email in commit history (noreply address only).
