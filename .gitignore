@@ -27,6 +27,3 @@ cache/
 .idea/dataSources.xml
 .idea/httpRequests/
 .idea/copilot*
-
-# Streamlit local secrets
-.streamlit/secrets.toml

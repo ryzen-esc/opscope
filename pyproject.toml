@@ -6,8 +6,6 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "pandas",
-    "plotly",
-    "streamlit",
     "python-dotenv",
     "pyarrow>=26.0.1",
     "pyyaml>=6.0.4",

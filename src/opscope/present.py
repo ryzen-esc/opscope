@@ -1,10 +1,10 @@
 """What each page shows, as plain JSON-ready dicts (no UI code). The web front end draws these; the API serves them.
 
-Rules carried over from the Streamlit pages, so the numbers and wording stay the same:
+Rules every page follows:
 - every finding carries its sample (k of n), its 95% range and the typical-team rate it is compared with;
 - positions, kills, casts and habit spots are given in the map frame (`geometry.to_view`), with time `t` (seconds
   after the buy phase; negative = before it) and a round index, so the front end can scrub through a round;
-- labels for categories match the old pages: Gun choice / Utility habit / Plant site.
+- category labels shown to users: Gun choice / Utility habit / Plant site.
 """
 from __future__ import annotations
 
