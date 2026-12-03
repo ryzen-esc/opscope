@@ -14,6 +14,9 @@ const SIDES = [["attacker", "atk", "Attack"], ["defender", "def", "Defense"]];
 
 /** "Strong attack" / "Weak defense" for a side whose 95% range clears the typical team (null otherwise). */
 const standsText = (s, word) => (s.stands === "above" ? `Strong ${word.toLowerCase()}` : s.stands === "below" ? `Weak ${word.toLowerCase()}` : null);
+/** A side's comparison inside a sentence: "the typical VCT 2025 team", or "all other Game Changers 2026 rounds" when too
+ * few teams played the map for a typical one (pooled). */
+const tickName = (x) => (x.peers.startsWith("all other") ? x.peers : `the ${x.peers}`);
 
 export function renderPool(ui, { rep, params, setParams, goTab, tip, filterBanner = "" }) {
   const pool = rep.pool;
@@ -26,15 +29,19 @@ export function renderPool(ui, { rep, params, setParams, goTab, tip, filterBanne
 
   // ---- rail ----
   const r = rep.record;
-  const peers = pool[0]?.sides.attacker.peers || `typical ${rep.peers} team`;
+  const peers = `typical ${rep.peers} team`;
+  // Maps where too few teams played a side for a typical team: those sides are compared with all other rounds instead.
+  const pooledMaps = pool.filter((p) => SIDES.some(([s]) => p.sides[s].peers.startsWith("all other"))).map((p) => title(p.map));
+  const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+  const pooledNote = pooledMaps.length ? ` On ${andList(pooledMaps)}, too few teams played for a typical one, so the tick is all other ${esc(rep.peers)} rounds.` : "";
   ui.rail.innerHTML = `
     <div class="rail-head"><div class="k">Map pool · ${esc(rep.peers)}</div><h2>${esc(rep.name)}</h2>
       <div class="nums"><span><b>${r.wins}–${r.games - r.wins}</b>maps</span><span><b>${pool.length}</b>different maps</span>
         <span><b>${pool.reduce((a, p) => a + p.pis_won, 0)}/${pool.reduce((a, p) => a + p.pis_n, 0)}</b>pistols</span></div></div>
     ${filterBanner}
     <div class="listhelp"><div>Most played first. Bars: round wins on each side. Dot = ${esc(rep.name)}, band = 95% range,
-      tick = the ${esc(peers)} on that map.</div>
-      <div><span class="mp-flag above">▲</span> / <span class="mp-flag below">▼</span> = the range is clear of the typical team
+      tick = the ${esc(peers)} on that map.${pooledNote}</div>
+      <div><span class="mp-flag above">▲</span> / <span class="mp-flag below">▼</span> = the range is clear of the tick
         (the same rule as a tendency).</div></div>
     <ol class="items" id="mplist"></ol>
     <p class="rail-foot">GRID has no veto data, so this is the maps they played, not their picks or bans. Pistols = rounds 1 and 13.</p>`;
@@ -62,7 +69,7 @@ export function renderPool(ui, { rep, params, setParams, goTab, tip, filterBanne
     });
   }
   const rowTip = (p) => `<b>${esc(title(p.map))}</b> · ${p.wins}–${p.games - p.wins} in ${p.games} map${p.games === 1 ? "" : "s"}<br>`
-    + SIDES.map(([s, , w]) => { const x = p.sides[s]; return x.n ? `${w}: ${x.k} of ${x.n} rounds (${pct(x.k / x.n)}) · typical ${pct(x.base)}` : `${w}: no rounds`; }).join("<br>");
+    + SIDES.map(([s, , w]) => { const x = p.sides[s]; return x.n ? `${w}: ${x.k} of ${x.n} rounds (${pct(x.k / x.n)}) · ${esc(x.base_label)} ${pct(x.base)}` : `${w}: no rounds`; }).join("<br>");
 
   // ---- selection ----
   function select(name, { fromKey = false } = {}) {
@@ -108,12 +115,12 @@ export function renderPool(ui, { rep, params, setParams, goTab, tip, filterBanne
       <section><div class="k">Round wins, all maps</div><div class="mp-ov">${overall.map((o) => `<div>
         <div class="mp-ch"><span class="chip ${o.cls}">${o.w}</span><b style="color:var(--${o.cls})">${o.n ? pct(o.k / o.n) : "–"}</b>
           <span>${o.k} of ${o.n} rounds${o.base != null ? ` · typical ${pct(o.base)}` : ""}</span></div><div class="eb" data-s="${o.s}"></div></div>`).join("")}</div>
-        <p class="mp-why">Typical = what the ${esc(peers)} wins on the same maps, weighted by how often ${esc(rep.name)} played each.</p></section>
+        <p class="mp-why">Typical = what the ${esc(peers)} wins on the same maps, weighted by how often ${esc(rep.name)} played each.${pooledNote}</p></section>
       <section><div class="k">What stands out · ${flagged.length ? `${flagged.length} side${flagged.length === 1 ? "" : "s"}` : "nothing yet"}</div>
         ${flagged.length ? `<div class="mp-cards">${flagged.map(({ p, s, cls, w, x }) => `<button type="button" class="mp-card ${x.stands}" data-m="${esc(p.map)}">
           <div class="mp-ch"><span class="chip ${cls}">${w}</span><span>${esc(title(p.map))} · ${p.games} map${p.games === 1 ? "" : "s"}</span></div>
           <h4>${x.stands === "above" ? "Strong" : "Weak"} ${w.toLowerCase()} on ${esc(title(p.map))}</h4>
-          <div class="mp-ch"><b style="color:var(--${cls})">${pct(x.k / x.n)}</b><span>vs typical ${pct(x.base)} · ${x.k} of ${x.n} rounds</span></div>
+          <div class="mp-ch"><b style="color:var(--${cls})">${pct(x.k / x.n)}</b><span>vs ${esc(x.base_label)} ${pct(x.base)} · ${x.k} of ${x.n} rounds</span></div>
           <div class="eb" data-m="${esc(p.map)}" data-s="${s}"></div><span class="go">Open ${esc(title(p.map))} →</span></button>`).join("")}</div>`
         : `<p class="mp-why">On every map, ${st.side === "both" ? "both sides'" : "the"} 95% range${st.side === "both" ? "s" : ""} overlap${st.side === "both" ? "" : "s"} the typical team: nothing is clearly stronger or weaker. Ranges narrow as more maps are played.</p>`}
         <p class="mp-why">A side is listed only when its whole 95% range is clear of the typical team on that map, with 8+ rounds: the same rule as a tendency. Strongest first.</p></section>`;
@@ -191,7 +198,7 @@ export function renderPool(ui, { rep, params, setParams, goTab, tip, filterBanne
         <div class="mp-ch"><span class="chip ${cls}">${w}</span><b style="color:var(--${cls})">${x.n ? pct(x.k / x.n) : "–"}</b>
           <span>${x.k} of ${x.n} rounds</span></div><div data-s="${s}"></div></div>`; }).join("")}
       ${flags.length ? `<div class="advice"><small>STANDS OUT</small>${esc(flags.join(" · "))}.</div>` : ""}
-      <div class="src">Tick = the ${esc(p.sides.attacker.peers)} on ${esc(title(p.map))}. A side is called out only when its 95% range is clear of it, with 8+ rounds.</div>
+      <div class="src">Tick = ${esc([...new Set(shown().map(([s]) => tickName(p.sides[s])))].join(" / "))} on ${esc(title(p.map))}. A side is called out only when its 95% range is clear of it, with 8+ rounds.</div>
       ${p.tendencies ? `<a class="go" href="#" id="mpgo">${p.tendencies} tendenc${p.tendencies === 1 ? "y" : "ies"} on ${esc(title(p.map))} in Briefing →</a>` : ""}`;
     const bars = [];
     c.querySelectorAll("[data-s]").forEach((h) => {
