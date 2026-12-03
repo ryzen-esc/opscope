@@ -224,7 +224,8 @@ def _pool_entry(row: dict, f: Scope, items: list[Insight]) -> dict:
     g = load().games
     g = g[g["game_id"].isin(ids)].sort_values("started_at", ascending=False)
     first = g["team1_id"] == tid
-    out["history"] = [{"date": str(d)[:10], "opp": str(o), "opp_name": team_name(str(o)), "us": int(u), "them": int(t),
+    # started: the full UTC start (ISO, sorts as text), so maps played on the same day keep their order across maps.
+    out["history"] = [{"date": str(d)[:10], "started": str(d), "opp": str(o), "opp_name": team_name(str(o)), "us": int(u), "them": int(t),
                        "won": w == tid, "event": short_event(str(e))}
                       for d, o, u, t, w, e in zip(g["started_at"], np.where(first, g["team2_id"], g["team1_id"]),
                                                   np.where(first, g["team1_score"], g["team2_score"]),

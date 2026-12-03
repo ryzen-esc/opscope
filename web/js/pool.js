@@ -146,7 +146,8 @@ export function renderPool(ui, { rep, params, setParams, goTab, tip, filterBanne
   }
 
   function renderStripAll() {
-    const games = pool.flatMap((p) => p.history.map((g) => ({ ...g, map: p.map }))).sort((a, b) => (a.date < b.date ? 1 : -1));
+    // Newest first by full start time: a series' maps share a date, and the date alone would shuffle them.
+    const games = pool.flatMap((p) => p.history.map((g) => ({ ...g, map: p.map }))).sort((a, b) => b.started.localeCompare(a.started));
     const last = games.slice(0, 10), w = last.filter((g) => g.won).length;
     ui.strip.innerHTML = `<div class="ttl">Recent form<b>${w}–${last.length - w} in the last ${last.length}</b></div>
       <div class="mp-games">${last.map((g) => `<button type="button" class="mp-game ${g.won ? "won" : "lost"}" data-m="${esc(g.map)}" title="${esc(g.event)}">

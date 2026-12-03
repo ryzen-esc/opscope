@@ -283,6 +283,18 @@ def test_method_page_carries_the_documented_figures(real):
     assert m["rules"]["min_sample"] == 8 and m["rules"]["eco_below"] < m["rules"]["full_from"]
 
 
+def test_recent_form_orders_maps_by_start_time(real):
+    # A series' maps share a date: sorting by date alone put Corrode after Lotus on Aug 30 and showed Aug 21's Corrode
+    # (11th) instead of its Lotus (10th). Each game carries its full start, which the strip sorts on.
+    pool = real.get("/api/report?team=79").json()["pool"]
+    games = sorted(((g["started"], p["map"]) for p in pool for g in p["history"]), reverse=True)
+    assert [m for _, m in games[:10]] == ["lotus", "corrode", "haven", "icebox", "haven",
+                                          "lotus", "icebox", "corrode", "lotus", "haven"]
+    for p in pool:
+        assert [g["started"] for g in p["history"]] == sorted((g["started"] for g in p["history"]), reverse=True)
+        assert all(g["started"].startswith(g["date"]) for g in p["history"])
+
+
 def test_overlaid_rounds_say_how_many_maps_they_come_from(real):
     # 134 rounds on one map read as one game (Eli's review): every overlay carries its maps and dates.
     ut = real.get("/api/utility?team=79&side=defender&classes=trap").json()["maps"]["lotus"]
