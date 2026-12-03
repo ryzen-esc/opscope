@@ -87,7 +87,7 @@ export async function renderDashboard(app, { meta, team, filters, params, setPar
       if (b.dataset.m === m) chips.scrollTo({ left: b.offsetLeft - chips.offsetWidth / 2 + b.offsetWidth / 2, behavior: "smooth" });
     });
     chips.innerHTML = `<button type="button" data-m="">All maps</button>` + pool.map((p) => `<button type="button" data-m="${p.map}"
-      class="${perMap[p.map] ? "has" : ""}" title="${p.games} maps played">${esc(title(p.map))}${perMap[p.map] ? `<sup>${perMap[p.map]}</sup>` : ""}</button>`).join("");
+      class="${perMap[p.map] ? "has" : ""}" title="${p.games} map${p.games === 1 ? "" : "s"} played">${esc(title(p.map))}${perMap[p.map] ? `<sup>${perMap[p.map]}</sup>` : ""}</button>`).join("");
     chips.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { setChip(b.dataset.m); ui._map?.(b.dataset.m); }));
     setChip(oneOf(params.get("map"), pool.map((p) => p.map), ""));
 
