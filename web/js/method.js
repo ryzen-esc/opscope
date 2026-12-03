@@ -80,7 +80,7 @@ export function renderMethod(app, { m, go }) {
   <section class="chead"><div class="num">03 · The rules</div><h2>Behind every number</h2></section>
   <div class="hw-grid">
     ${[
-      [ex ? `“${ex.k} of ${ex.n} ${ex.unit}”` : "“k of n rounds”", "The evidence: how often it happened and out of how many chances. Percentages on fewer than " + r.min_sample + " rounds are hidden."],
+      [ex ? `“${ex.k} of ${ex.n} ${ex.unit}”` : "“k of n rounds”", `The evidence: how often it happened and out of how many chances. Small samples are still shown with their count, but nothing on fewer than ${r.min_sample} rounds is called out.`],
       ["Typical team", `The median of every other team's own rate in the same tier and season, on the same map and side. A team needs ${r.typical_min_rounds}+ rounds to count, and at least ${r.typical_min_teams} teams must qualify; otherwise the comparison is the pooled rate of all other rounds, and the page says so.`],
       ["Season by season", "VCT 2025, Game Changers 2025 and Game Changers 2026 are compared only with themselves. A team that played two seasons is compared with each, weighted by its rounds in each."],
       ["Listed only when clear", `A tendency needs its whole 95% range clear of the typical rate and at least ${r.min_sample} rounds. The same rule flags a side on the Map pool tab.`],
