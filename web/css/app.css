@@ -72,7 +72,7 @@ kbd { font: 11px var(--mono); color: var(--dim); border: 1px solid var(--line2);
   padding: 120px var(--gutter) 9vh }
 .hero .bgmap { position: absolute; right: 1vw; top: 52%; height: 94vh; width: 58vw; transform: translateY(-50%); opacity: .7;
   animation: drift 50s ease-in-out infinite alternate }
-@keyframes drift { to { transform: translateY(-52%) rotate(-2.5deg) scale(1.04) } }
+@keyframes drift { to { transform: translateY(-52%) scale(1.04) } } /* no rotation: a tilted map reads as a wrong orientation */
 .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse at 74% 50%, transparent 18%, var(--bg) 72%), linear-gradient(90deg, var(--bg) 28%, transparent 72%) }
 .hero > :not(.bgmap):not(.cue) { position: relative; z-index: 2 }
