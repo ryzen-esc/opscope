@@ -70,7 +70,10 @@ export function drawMap(svg, geo, opts = {}) {
     a(detail, [{ opacity: 0 }, { opacity: 1 }], ms * .6, ms * .55);
     wallPaths.forEach((p, i) => {
       p.style.strokeDasharray = "1 1";
-      a(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], ms, i * ms * .03);
+      const anim = a(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], ms, i * ms * .03);
+      // Once drawn, drop the dash: with a non-scaling stroke Chrome measures it in screen pixels, so after a browser
+      // zoom (or on another pixel density) it no longer covers the whole wall and parts of the outline vanish.
+      anim.finished.then(() => { anim.cancel(); p.style.strokeDasharray = ""; }, () => {});
     });
     a(layers.sites, [{ opacity: 0 }, { opacity: 1 }], 500, ms * .7);
   }
