@@ -3,6 +3,7 @@
 import { api } from "./api.js";
 import { baseInSentence, baseLabel, evidenceBar } from "./evidence.js";
 import { COLORS, drawMap, el, findingAt } from "./map.js";
+import { matchStrip, trend, TREND_TEXT } from "./matches.js";
 import { countUp } from "./motion.js";
 import { esc } from "./overview.js";
 import { oneOf, spanText } from "./ui.js";
@@ -89,7 +90,8 @@ export function renderBriefing(ui, { rep, params, setParams, goTab, tip, filterB
         <div class="i" title="Rank ${i + 1} of ${items.length}">${rank(i)}</div>
         <div class="t">${ev.text}</div>
         <div class="meta"><span class="chip ${sideCls(ev.side)}">${ev.side === "attacker" ? "ATK" : "DEF"}</span>${esc(ev.label)} · ${esc(title(ev.map))} · ${ev.k}/${ev.n}${
-          items[i].plan ? `<span class="plan-tag">${planTag(items[i].plan)}</span>` : ""}</div>
+          items[i].plan ? `<span class="plan-tag">${planTag(items[i].plan)}</span>` : ""}${
+          trend(ev) ? `<span class="trend" title="Recent maps are more extreme than their rate so far: open it to see each map">${TREND_TEXT[trend(ev)]}</span>` : ""}</div>
         ${ev.departed ? `<div class="departed">${esc(ev.departed)}</div>` : ""}
         <div class="eb"></div></li>`).join("");
     listEl.querySelectorAll(".item").forEach((li) => {
@@ -221,9 +223,10 @@ export function renderBriefing(ui, { rep, params, setParams, goTab, tip, filterB
       c.innerHTML = `<button class="x" type="button" aria-label="Close">×</button>
         <div class="k"><span class="chip ${sideCls(ev.side)}">${sideWord(ev.side)}</span>${esc(ev.label)} · ${esc(title(ev.map))}</div>
         <div class="big" style="color:${ev.side === "attacker" ? "var(--atk)" : "var(--def)"}"><span id="cbig">0</span>%</div>
-        <div class="of"><b>${ev.k}</b> of <b>${ev.n}</b> ${esc(ev.unit)}${ev.base != null ? ` · ${esc(ev.peers)} ${pct(ev.base)}` : ""}</div>
+        <div class="of"><b>${ev.k}</b> of <b>${ev.n}</b> ${esc(ev.unit)}</div>
         <div class="txt">${ev.text}</div>
         <div id="cbar"></div>
+        <div id="cmatches"></div>
         ${advice ? `<div class="advice"><small>${rep.self_scout ? "WORTH VARYING" : "GAME PLAN"}</small>${adviceText(advice, ev, rep.self_scout)}</div>` : ""}
         ${ev.departed ? `<div class="advice" style="border-color:var(--amb)">${esc(ev.departed)}</div>` : ""}
         ${noSpot ? `<div class="nospot">${noSpot}</div>` : ""}
@@ -232,6 +235,8 @@ export function renderBriefing(ui, { rep, params, setParams, goTab, tip, filterB
         ${target ? `<a class="go" href="#" id="cgo">See the ${ev.category === "Operator" ? esc(ev.tags?.label || "Operator") : "utility"} on ${esc(title(ev.map))}, round by round →</a>` : ""}`;
       const b = evidenceBar(ev, { side: ev.side, baseLabel: baseLabel(ev) });
       c.querySelector("#cbar").appendChild(b.node);
+      const strip = matchStrip(ev);
+      if (strip) c.querySelector("#cmatches").appendChild(strip);
       c.classList.add("in");
       b.play(150);
       countUp(c.querySelector("#cbig"), Math.round(ev.rate * 100), { ms: 800 });

@@ -73,8 +73,6 @@ def real(client):
     from opscope.ingest.build import cache_dir
     if not (cache_dir() / "games.parquet").exists():
         pytest.skip("no local cache (build it with python -m opscope.ingest.build)")
-    from opscope.load import load
-    load.cache_clear()
     return client
 
 
@@ -123,6 +121,28 @@ def test_every_endpoint_answers_with_the_documented_figures(real):
     assert any(c["phase"] == "buy" and c["t"] <= 0 for c in lot["casts"])  # pre-round setups play before 0:00
     assert ut["rounds"][lot["casts"][0]["round"]]["opponent"] and "area" in lot["casts"][0]
     assert len(lot["players"]) >= 5  # the whole roster, including players with no traps
+
+
+def test_every_finding_carries_its_matches_and_a_forecast(real):
+    for team in ("79", "97", "3429"):
+        for i in real.get(f"/api/report?team={team}").json()["insights"]:
+            assert sum(m["k"] for m in i["matches"]) == i["k"] and sum(m["n"] for m in i["matches"]) == i["n"], i["text"]
+            assert [m["date"] for m in i["matches"]] == sorted(m["date"] for m in i["matches"])
+            assert 0 <= i["next"] <= 1
+    odin = next(i for i in real.get("/api/report?team=97").json()["insights"]
+                if i["map"] == "lotus" and i["side"] == "defender" and i["tags"].get("weapon") == "odin")
+    spring, late = ([m for m in odin["matches"] if (m["date"] < "2025-08-01") is early] for early in (True, False))
+    # Quoted in the README and the demo script: they took it up in August, so the season rate undersells it.
+    assert [(sum(m["k"] for m in ms), sum(m["n"] for m in ms)) for ms in (spring, late)] == [(0, 50), (47, 67)]
+    assert round(odin["next"], 2) == 0.53 > odin["rate"]
+
+
+def test_forecasts_beat_both_simple_guesses_on_seasons_they_were_not_tuned_on(real):
+    f = real.get("/api/method").json()["forecast"]
+    assert f["tuned_on"] not in f["tested_on"] and len(f["tested_on"]) == 2
+    for x in [f["all"], *f["kinds"]]:
+        assert x["miss_forecast"] < min(x["miss_raw"], x["miss_typical"])
+    assert [round(f["all"][k], 2) for k in ("miss_forecast", "miss_raw", "miss_typical")] == [0.20, 0.25, 0.24]
 
 
 def test_every_finding_is_clear_of_the_typical_team(real):

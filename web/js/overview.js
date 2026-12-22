@@ -3,6 +3,7 @@
 import { api } from "./api.js";
 import { baseInSentence, baseLabel, evidenceBar } from "./evidence.js";
 import { COLORS, drawMap, findingAt } from "./map.js";
+import { matchStrip } from "./matches.js";
 import { countUp, onEnter, reduced, reveals, splitIn } from "./motion.js";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -146,6 +147,8 @@ export async function renderOverview(app, { meta, team, report: rep, go, setTeam
         ${ev.departed ? `<div class="departed">${esc(ev.departed)}</div>` : ""}`;
       const bar = evidenceBar(ev, { side: ev.side, baseLabel: baseLabel(ev) });
       s.querySelector(".evwrap").appendChild(bar.node);
+      const strip = matchStrip(ev);
+      if (strip) s.querySelector(".range").after(strip);
       s._bar = bar;
       stepsEl.appendChild(s);
     });

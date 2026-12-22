@@ -40,6 +40,7 @@ function throwSvg(hit) {
 
 export function renderMethod(app, { m, go }) {
   const disposers = [];
+  const F = m.forecast, pts = (v) => Math.round(v * 100);
   const p = m.pipeline, r = m.rules, L = m.landing, ex = m.example;
   const steps = [
     ["Read", p.series, "series", `of GRID match events, ${num(p.events)} in all, streamed straight from the compressed files. Nothing is unpacked to disk.`],
@@ -89,7 +90,32 @@ export function renderMethod(app, { m, go }) {
     ].map(([h, d], i) => `<div class="hw-card reveal" style="transition-delay:${(i % 3) * 80}ms"><h4>${esc(h)}</h4><p>${esc(d)}</p></div>`).join("")}
   </div>
 
-  <section class="chead"><div class="num">04 · The views</div><h2>What each page is built from</h2></section>
+  ${F ? `<section class="chead"><div class="num">04 · Track record</div><h2>What happened next</h2>
+    <p>A scouting report describes the past, and a coach plans for the next match. So OpScope went back to every match,
+      listed its findings from earlier matches only, and checked them against what the team then did.</p></section>
+  <section class="hw-next reveal">
+    <div class="hw-nchart" role="table" aria-label="Average rate per kind of finding: scouted, forecast and what happened next">
+      <div class="hw-nkey"><span><i class="s"></i>Scouted so far</span><span><i class="f"></i>OpScope's forecast</span><span><i class="a"></i>What happened next</span><span><i class="t"></i>Typical</span></div>
+      ${F.kinds.map((k) => `<div class="hw-nrow" role="row"><b role="rowheader">${esc(k.kind)}</b>
+        <div class="hw-ntrack" role="cell" aria-label="scouted ${pct(k.avg_raw)}, forecast ${pct(k.avg_forecast)}, happened ${pct(k.avg_actual)}, typical ${pct(k.avg_typical)}">
+          <u style="left:${k.avg_actual * 100}%;width:${(k.avg_raw - k.avg_actual) * 100}%"></u>
+          <i class="t" style="left:${k.avg_typical * 100}%"></i><i class="s" style="left:${k.avg_raw * 100}%"></i>
+          <i class="a" style="left:${k.avg_actual * 100}%"></i><i class="f" style="left:${k.avg_forecast * 100}%"></i></div>
+        <span class="hw-nnum" role="cell">${pct(k.avg_raw)} → <b>${pct(k.avg_actual)}</b><small>forecast ${pct(k.avg_forecast)}</small></span></div>`).join("")}
+      <div class="hw-nrow hw-naxis" aria-hidden="true"><b></b><div class="hw-ntrack">${[0, 25, 50, 75, 100].map((v) => `<span style="left:${v}%">${v}%</span>`).join("")}</div><span></span></div>
+    </div>
+    <div class="hw-nsay">
+      <h4>Teams drift back toward normal</h4>
+      <p>Whatever stands out in a scouting report tends to be less extreme next time. So each finding also shows a forecast: their
+        rate with recent maps counted more, pulled toward the typical team by as much as past findings of that kind were.</p>
+      <h4>Checked on seasons it never saw</h4>
+      <p>The settings come from ${esc(F.tuned_on)} alone. This chart is ${esc(F.tested_on.join(" and "))}: ${num(F.all.matches)} forecasts over ${num(F.all.rounds)} rounds.
+        The forecast's typical miss was <b>${pts(F.all.miss_forecast)} points</b>, against ${pts(F.all.miss_raw)} for repeating the scouted rate and
+        ${pts(F.all.miss_typical)} for assuming a typical team. Some miss is unavoidable: one side of one map is only about ${Math.round(F.all.rounds / F.all.matches)} rounds.</p>
+    </div>
+  </section>` : ""}
+
+  <section class="chead"><div class="num">05 · The views</div><h2>What each page is built from</h2></section>
   <div class="hw-grid hw-views">
     ${[
       ["Overview & Briefing", [
@@ -121,7 +147,7 @@ export function renderMethod(app, { m, go }) {
     ].map(([h, items], i) => `<div class="hw-card reveal" style="transition-delay:${(i % 3) * 80}ms"><h4>${esc(h)}</h4><ul>${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`).join("")}
   </div>
 
-  <section class="chead"><div class="num">05 · Landing estimates</div><h2>Where utility lands, checked</h2>
+  <section class="chead"><div class="num">06 · Landing estimates</div><h2>Where utility lands, checked</h2>
     <p>GRID doesn't record where utility lands. But damaging utility leaves evidence: the players it hurts were standing where it landed.</p></section>
   <section class="hw-land">
     <figure class="hw-throw reveal">
@@ -163,7 +189,7 @@ export function renderMethod(app, { m, go }) {
     </div>
   </section>
 
-  <section class="chead"><div class="num">06 · Limits</div><h2>Where the data stops</h2></section>
+  <section class="chead"><div class="num">07 · Limits</div><h2>Where the data stops</h2></section>
   <div class="hw-grid">
     ${[
       ["Positions only at events", "There is no continuous movement: a player's position exists only when they deal or take damage or use an ability. Pages always say how many rounds they cover."],

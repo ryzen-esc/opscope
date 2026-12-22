@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from opscope.analytics.operator import Scope, _filter_rounds, team_rounds, time_bucket
-from opscope.load import load
+from opscope.load import player_names, team_casts, team_loadouts
 from opscope.zones import nearest_callout
 
 SPOT_RADIUS_CM = 400  # casts within 4 m count as "the same spot"
@@ -26,6 +26,14 @@ class UtilityScope(Scope):
     abilities: tuple[str, ...] = ()
     agents: tuple[str, ...] = ()
     phases: tuple[str, ...] = ()  # "buy" (pre-round setup) and/or "live"
+
+
+def usual_spot(pts: np.ndarray, near: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
+    """The densest spot among cast positions: (member rows, centre, reach from the centre). `near` = which pairs lie
+    within the spot radius of each other."""
+    members = np.flatnonzero(near[near.sum(1).argmax()])
+    centre = pts[members].mean(0)
+    return members, centre, float(np.hypot(*(pts[members] - centre).T).max())
 
 
 def repeat_spots(df: pd.DataFrame, radius: float = SPOT_RADIUS_CM, max_spots: int = 3,
@@ -45,13 +53,11 @@ def repeat_spots(df: pd.DataFrame, radius: float = SPOT_RADIUS_CM, max_spots: in
         idx = np.flatnonzero(left)
         p = pts[idx]
         dist = np.hypot(p[:, None, 0] - p[None, :, 0], p[:, None, 1] - p[None, :, 1])
-        near = dist < radius
-        centre = near.sum(1).argmax()
-        members = idx[near[centre]]
+        near, (cx, cy), _ = usual_spot(p, dist < radius)
+        members = idx[near]
         n_rounds = len({rounds[i] for i in members})
         if n_rounds < min_rounds:
             break
-        cx, cy = pts[members].mean(0)
         spots.append({"x": float(cx), "y": float(cy), "rounds": n_rounds, "casts": len(members),
                       "members": members.tolist()})
         left[members] = False
@@ -112,12 +118,22 @@ class UtilityReport:
                 rows.append({"player_id": pid, "player_name": name, "agent": agent, "ability": ability,
                              "util_class": cls, "spot": rank, "x": s["x"], "y": s["y"],
                              "rounds": s["rounds"], "rounds_on_agent": denom,
-                             "share": s["rounds"] / denom if denom else 0.0, "reach_cm": reach})
+                             "share": s["rounds"] / denom if denom else 0.0, "reach_cm": reach,
+                             "round_keys": frozenset(g["round_key"].iloc[s["members"]])})
         out = pd.DataFrame(rows)
         if out.empty:
             return out
         out["area"] = nearest_callout(map_name, out["x"], out["y"])
         return out.sort_values("rounds", ascending=False).reset_index(drop=True)
+
+    def rounds_on_agent(self, map_name: str, player_id: str, agent: str, used: frozenset) -> pd.DataFrame:
+        """The team's rounds on one map with this player on this agent; `used` marks the rounds in `used`."""
+        r = self.rounds[self.rounds["map"] == map_name]
+        lo = team_loadouts(self.scope.team_id)
+        lo = lo.loc[(lo["player_id"] == player_id) & (lo["agent"] == agent), ["game_id", "round_num"]]
+        r = r.merge(lo, on=["game_id", "round_num"])
+        keys = r["game_id"].astype(str) + ":" + r["round_num"].astype(str)
+        return r.assign(used=keys.isin(used).to_numpy(bool))
 
     def agent_rounds_by_map(self, map_name: str) -> dict:
         r = self.rounds[self.rounds["map"] == map_name]
@@ -126,18 +142,16 @@ class UtilityReport:
 
 
 def _agent_loadouts(rounds: pd.DataFrame, team_id: str) -> pd.DataFrame:
-    lo = load().loadouts
-    lo = lo[lo["team_id"] == team_id]
-    return lo.merge(rounds[["game_id", "round_num"]], on=["game_id", "round_num"], how="inner")
+    return team_loadouts(team_id).merge(rounds[["game_id", "round_num"]], on=["game_id", "round_num"], how="inner")
 
 
 def utility_report(s: UtilityScope) -> UtilityReport:
     if not s.team_id:
         raise ValueError("utility_report needs a team_id")
-    d = load()
     tr = _filter_rounds(team_rounds(), s)
     keys = tr[["game_id", "round_num", "won", "buy"]]
-    c = d.casts[(d.casts["team_id"] == s.team_id) & d.casts["phase"].isin(["buy", "live"])]
+    c = team_casts(s.team_id)
+    c = c[c["phase"].isin(["buy", "live"])]
     c = c.merge(keys, on=["game_id", "round_num"], how="inner")
     if s.classes:
         c = c[c["util_class"].isin(s.classes)]
@@ -149,8 +163,7 @@ def utility_report(s: UtilityScope) -> UtilityReport:
         c = c[c["player_id"].isin(s.players)]
     if s.phases:
         c = c[c["phase"].isin(s.phases)]
-    names = d.loadouts.drop_duplicates("player_id").set_index("player_id")["player_name"]
-    c = c.assign(player_name=c["player_id"].map(names).astype("string"),
+    c = c.assign(player_name=c["player_id"].map(player_names()).astype("string"),
                  round_key=c["game_id"] + ":" + c["round_num"].astype(str),
                  bucket=time_bucket(c["t"]))
     lo = _agent_loadouts(tr, s.team_id)

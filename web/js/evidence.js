@@ -2,8 +2,8 @@
 import { reduced } from "./motion.js";
 
 const pct = (v) => `${Math.round(v * 100)}%`;
-/** Keep a label inside the bar when its value sits near either end. */
-const edge = (v) => (v < 0.1 ? "transform:translateX(-4px)" : v > 0.9 ? "transform:translateX(calc(-100% + 4px))" : "");
+/** Slide a label along with its value (left-aligned at 0%, right-aligned at 100%), so it never leaves the bar. */
+const edge = (v) => `transform:translateX(${-v * 100}%)`;
 
 /** What the finding's comparison rate is: "typical team" / "typical player", or "all other rounds" when pooled. */
 export const baseLabel = (ev) => ev.base_label || (ev.category === "Utility" ? "typical player" : "typical team");

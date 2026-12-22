@@ -5,13 +5,13 @@ Build the cache first: `uv run python -m opscope.ingest.build`.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, lru_cache
 
 import pandas as pd
 
 from opscope.data import load_meta
 from opscope.ingest.build import cache_dir
-from opscope.taxonomy import WEAPON_GROUP, util_class
+from opscope.taxonomy import util_class
 
 CLOUD9_TEAMS = {"79": "Cloud9 (VCT 2025)", "3429": "Cloud9 GC (2026)"}
 TIER_NAMES = {"vct": "VCT", "gc": "Game Changers"}
@@ -50,11 +50,49 @@ class Dataset:
     players: pd.DataFrame
 
 
+# The two big tables (1.4M rows each) load only the columns the app reads: about half the memory of the full tables.
+COLUMNS = {
+    "engagements": ["game_id", "round_num", "t", "phase", "kind", "actor_id", "actor_team_id", "target_id", "weapon",
+                    "damage", "ax", "ay", "tx", "ty"],
+    "casts": ["series_id", "event_id", "game_id", "round_num", "t", "phase", "player_id", "team_id", "side", "agent",
+              "ability", "x", "y", "view_x", "view_y", "view_z", "pos_source", "quality"],
+}
+GAME_COLUMNS = {"engagements": ["game_id"], "casts": ["game_id", "map", "cohort", "started_at"],
+                "snapshots": ["game_id", "map"]}  # which game facts each table carries; the others get them all
+
+
 def _read(table: str) -> pd.DataFrame:
     path = cache_dir() / f"{table}.parquet"
     if not path.exists():
         raise FileNotFoundError(f"{path} missing. Run: uv run python -m opscope.ingest.build")
-    return pd.read_parquet(path)
+    return pd.read_parquet(path, columns=COLUMNS.get(table))
+
+
+@cache
+def player_names() -> dict[str, str]:
+    """player_id -> the name in their first recorded round."""
+    return load().loadouts.drop_duplicates("player_id").set_index("player_id")["player_name"].to_dict()
+
+
+@lru_cache(maxsize=16)
+def team_loadouts(team_id: str) -> pd.DataFrame:
+    lo = load().loadouts
+    return lo[lo["team_id"] == team_id]
+
+
+@lru_cache(maxsize=16)
+def team_casts(team_id: str) -> pd.DataFrame:
+    c = load().casts
+    return c[c["team_id"] == team_id]
+
+
+@lru_cache(maxsize=16)
+def team_games_events(team_id: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(engagements, casts) of both teams in every game this team played. Pages look these up map by map, and
+    searching the full tables (1.4M rows each) every time is what used to make them slow."""
+    d = load()
+    ids = d.games.loc[(d.games["team1_id"] == team_id) | (d.games["team2_id"] == team_id), "game_id"]
+    return d.engagements[d.engagements["game_id"].isin(ids)], d.casts[d.casts["game_id"].isin(ids)]
 
 
 @cache
@@ -69,18 +107,17 @@ def load() -> Dataset:
 
     def scoped(table: str) -> pd.DataFrame:
         df = _read(table)
-        return df[df["game_id"].isin(keep)].merge(game_cols, on="game_id", how="left")
+        df = df[df["game_id"].isin(keep)]
+        cols = GAME_COLUMNS.get(table, list(game_cols))
+        return df.reset_index(drop=True) if cols == ["game_id"] else df.merge(game_cols[cols], on="game_id", how="left")
 
     teams = pd.DataFrame(load_meta("teams"))[["team_id", "name", "other_names"]].astype("string")
     players = pd.DataFrame(load_meta("players"))[["player_id", "name", "latest_team_name"]].astype("string")
 
     casts = scoped("casts")
     casts["util_class"] = casts["ability"].map(util_class).astype("string")
-    engagements = scoped("engagements")
-    engagements["weapon_group"] = engagements["weapon"].map(lambda w: WEAPON_GROUP.get(w, "ability")).astype("string")
-
     return Dataset(
         games=games, rounds=scoped("rounds"), loadouts=scoped("loadouts"),
-        engagements=engagements, casts=casts, snapshots=scoped("snapshots"),
+        engagements=scoped("engagements"), casts=casts, snapshots=scoped("snapshots"),
         teams=teams, players=players,
     )

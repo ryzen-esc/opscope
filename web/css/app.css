@@ -59,6 +59,25 @@ kbd { font: 11px var(--mono); color: var(--dim); border: 1px solid var(--line2);
 .evbar .lab.base { top: 20px; color: var(--dim) }
 .evbar.atk { --c: var(--atk) }
 
+/* ---- match strip: a finding map by map, then the forecast ---- */
+.mstrip { --c: var(--def); max-width: 520px; margin-top: 20px }
+.evbar + .mstrip, #cmatches .mstrip { margin-top: 34px }
+.mstrip.atk { --c: var(--atk) }
+.ms-head { display: flex; justify-content: space-between; gap: 12px; font: 11px var(--mono); color: var(--dim) }
+.ms-key { display: inline-flex; align-items: center; gap: 6px } .ms-key i { width: 14px; border-top: 1px dashed #c9d3dd }
+.ms-plot { position: relative; display: flex; gap: 3px; height: 56px; margin-top: 8px; border-bottom: 1px solid var(--line2) }
+.ms-base { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(201, 211, 221, .6); pointer-events: none; z-index: 1 }
+.ms-col { position: relative; flex: 1 1 0; min-width: 0; max-width: 38px; height: 100%; display: flex; align-items: flex-end; padding: 0; border: 0; background: rgba(255, 255, 255, .03); cursor: default }
+.ms-col i { display: block; width: 100%; min-height: 2px; background: var(--c); opacity: .75; border-radius: 3px 3px 0 0; transition: opacity .15s }
+.ms-col:hover, .ms-col:focus-visible { background: rgba(255, 255, 255, .09); outline: 0 } .ms-col:hover i, .ms-col:focus-visible i { opacity: 1 }
+.ms-col.next { margin-left: 7px; background: none }
+.ms-col.next i { background: none; border: 1.5px dashed var(--c); border-bottom: 0; opacity: 1 }
+.ms-col span { position: absolute; left: 0; top: 100%; padding-top: 5px; font: 10.5px var(--mono); color: var(--dim); white-space: nowrap }
+.ms-col:not(:first-of-type) span { left: auto; right: 0 }
+.ms-col.next span { left: 0; right: auto; font-weight: 600; color: var(--ink) }
+.mstrip .ms-say { min-height: 40px; margin-top: 28px; font-size: 13px; line-height: 1.5; color: #c9d3dd } .ms-say b { color: #fff }
+.trend { font: 600 10px var(--mono); color: var(--ink); white-space: nowrap }
+
 /* ---- loading / empty ----------------------------------------------------------------------------- */
 .loading { min-height: 100vh; display: grid; place-items: center; text-align: center; color: var(--dim); font: 12px var(--mono); letter-spacing: .2em }
 .loading .ret { width: 54px; height: 54px; margin: 0 auto 18px; animation: spin 2.4s linear infinite }
@@ -546,6 +565,22 @@ button.mp-game { cursor: pointer } button.mp-game:hover { border-color: var(--li
 .hw-pair em { position: absolute; left: calc(100% + 8px); top: -3px; font: 11px var(--mono); color: var(--dim); font-style: normal; white-space: nowrap }
 .hw-legend { display: flex; gap: 8px; align-items: center; margin-top: 10px; font: 11px var(--mono); color: var(--faint) }
 .hw-legend i { width: 18px; display: inline-block; margin-left: 8px }
+/* What happened next: scouted (ring), forecast (diamond), actual (dot), typical (tick) on one 0–100% line per kind */
+.hw-next { display: grid; grid-template-columns: 1.35fr 1fr; gap: 48px; padding: 0 var(--gutter); margin-top: 28px; align-items: start }
+.hw-nkey { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--dim); margin-bottom: 14px } .hw-nkey span { display: inline-flex; align-items: center; gap: 8px }
+.hw-nrow { display: grid; grid-template-columns: 110px 1fr 116px; gap: 18px; align-items: center; min-height: 58px; border-top: 1px solid var(--line) }
+.hw-nrow > b { font-size: 14px } .hw-ntrack { position: relative; height: 2px; background: var(--line2) }
+.hw-ntrack u { position: absolute; top: -1px; height: 4px; background: var(--def); opacity: .35 }
+.hw-ntrack i { position: absolute; top: 1px }
+.hw-nkey i { position: relative; display: inline-block; margin: 0 !important }
+.hw-next i.s { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: var(--bg); border: 2px solid #c9d3dd }
+.hw-next i.a { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: var(--def); box-shadow: 0 0 0 2px var(--bg) }
+.hw-next i.f { width: 9px; height: 9px; margin: -20px 0 0 -4.5px; background: var(--amb); transform: rotate(45deg) }
+.hw-next i.t { width: 2px; height: 18px; margin: -9px 0 0 -1px; background: var(--dim) }
+.hw-nnum { font: 13px var(--mono); color: var(--dim); white-space: nowrap } .hw-nnum b { color: var(--ink) } .hw-nnum small { display: block; font-size: 11px }
+.hw-naxis { min-height: 26px } .hw-naxis .hw-ntrack { background: none; height: 14px } .hw-naxis .hw-ntrack span { position: absolute; transform: translateX(-50%); font: 11px var(--mono); color: var(--dim) }
+.hw-nsay h4 { font-size: 16px; margin: 0 0 6px } .hw-nsay p { color: var(--dim); font-size: 14.5px; line-height: 1.6; margin-bottom: 20px } .hw-nsay p b { color: var(--ink) }
+@media (max-width: 980px) { .hw-next { grid-template-columns: 1fr } .hw-nrow { grid-template-columns: 84px 1fr 104px; gap: 12px } }
 @media (max-width: 980px) { .hw-pipe { grid-template-columns: 1fr 1fr } .hw-tr { grid-template-columns: 120px 60px 1fr } }
 
 /* ---- polish: stage loader -------------------------------------------------------------------------- */

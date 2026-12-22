@@ -18,15 +18,16 @@ import numpy as np
 import pandas as pd
 
 from opscope.analytics.antistrat import game_plan
+from opscope.analytics.forecast import KIND_LABELS, forecast_model
 from opscope.analytics.insights import Insight, map_pool, map_sides, plant_sites, pretty, team_insights
 from opscope.analytics.landing import add_landings, landing_model
-from opscope.analytics.operator import (SETUP_WINDOW, Scope, _filter_rounds, league_scope, operator_report,
+from opscope.analytics.operator import (SETUP_WINDOW, Scope, _filter_rounds, league_scope, map_aggression, operator_report,
                                        season_weighted_rate, team_rounds)
 from opscope.analytics.roster import latest_roster, lineups_in, short_event
 from opscope.analytics.stats import MIN_SAMPLE, of, pct, wilson
 from opscope.analytics.utility import SPOT_RADIUS_CM, UtilityScope, utility_report
 from opscope.geometry import map_geometry, to_view
-from opscope.load import CLOUD9_TEAMS, cohort_label, load, peer_group
+from opscope.load import CLOUD9_TEAMS, cohort_label, load, peer_group, player_names, team_games_events, team_loadouts
 from opscope.zones import nearest_callout, sites
 
 CATEGORY_LABELS = {"Operator": "Gun choice", "Utility": "Utility habit", "Attack": "Plant site"}
@@ -89,7 +90,10 @@ def insight_json(i: Insight) -> dict:
     return {"category": i.category, "label": CATEGORY_LABELS.get(i.category, i.category), "map": i.map,
             "side": i.side, "text": i.text, "k": i.k, "n": i.n, "unit": i.unit, "sample": i.sample,
             "rate": _r(pct(i.k, i.n), 4), "lo": _r(lo, 4), "hi": _r(hi, 4), "base": _r(i.league_rate, 4),
-            "peers": i.peers, "base_label": base_label(i.peers), "departed": i.departed, "at": at, "tags": tags}
+            "peers": i.peers, "base_label": base_label(i.peers), "departed": i.departed, "at": at, "tags": tags,
+            "next": _r(i.next_rate, 4),
+            "matches": [{"date": m["started"][:10], "opp": team_name(m["opp"]), "k": m["k"], "n": m["n"]}
+                        for m in i.matches]}
 
 
 # ---- meta: teams, filters, data summary --------------------------------------------------------------
@@ -139,6 +143,8 @@ def method() -> dict:
         "example": example, "example_team": rep.get("name"),
         "rules": {**m["rules"], "typical_min_rounds": TYPICAL_MIN_ROUNDS, "typical_min_teams": TYPICAL_MIN_TEAMS,
                   "site_radius_m": SITE_RADIUS_CM // 100, "eco_below": ECO_BELOW, "full_from": FULL_FROM},
+        # How the next-match forecasts did in seasons they weren't tuned on (None on a cache too small to check).
+        "forecast": _track_record(),
         "sites": {"plants": len(plant_sites()), "maps": len(sites())},
         # Every throw of an ability with an estimate, against the ones that hurt someone (the only ones whose landing is known).
         "landing": {"pairs": lm["pairs"], "abilities": len(lm["model"]),
@@ -147,6 +153,16 @@ def method() -> dict:
                     "median_fixed_m": val["median_fixed_m"], "median_model_m": val["median_model_m"],
                     "by_ability": [{"ability": pretty(a), **v} for a, v in sorted(val["abilities"].items())]},
     }
+
+
+def _track_record() -> dict | None:
+    fm = forecast_model()
+    v = fm["validation"]
+    if not v:
+        return None
+    kinds = [{"kind": KIND_LABELS[k], **v["kinds"][k]} for k in KIND_LABELS if k in v["kinds"]]
+    return {**v, "tuned_on": cohort_label([v["tuned_on"]]), "tested_on": [cohort_label([c]) for c in v["tested_on"]],
+            "kinds": sorted(kinds, key=lambda x: -(x["avg_raw"] or 0))}
 
 
 def team_filters(team_id: str) -> dict:
@@ -231,8 +247,8 @@ def _pool_entry(row: dict, f: Scope, items: list[Insight]) -> dict:
                                                   np.where(first, g["team1_score"], g["team2_score"]),
                                                   np.where(first, g["team2_score"], g["team1_score"]),
                                                   g["winner_team_id"], g["event"])]
-    lo_ = load().loadouts
-    lo_ = lo_[(lo_["team_id"] == tid) & lo_["game_id"].isin(ids)]
+    lo_ = team_loadouts(tid)
+    lo_ = lo_[lo_["game_id"].isin(ids)]
     # Agents as of each map's first round: a comp is the team's five agents.
     first_round = lo_[lo_["round_num"] == lo_.groupby("game_id")["round_num"].transform("min")]
     comps = first_round.groupby("game_id")["agent"].apply(lambda a: tuple(sorted(a.dropna().str.title()))).value_counts()
@@ -303,11 +319,6 @@ def _round_index(df: pd.DataFrame, index: dict) -> list[int]:
     return out
 
 
-@cache
-def _player_names() -> dict:
-    return load().loadouts.drop_duplicates("player_id").set_index("player_id")["player_name"].to_dict()
-
-
 def _weapon(w) -> str:
     return "weapon" if w is None or w != w or w == "unknown" else pretty(w)
 
@@ -329,7 +340,7 @@ def _to_tick(f: pd.DataFrame, tick: pd.DataFrame) -> pd.DataFrame:
     return f.merge(tick, on=["game_id", "round_num", "t"], how="left").drop(columns="t").rename(columns={"tick": "t"})
 
 
-def _moments(pos: pd.DataFrame) -> pd.DataFrame:
+def _moments(pos: pd.DataFrame, team_id: str) -> pd.DataFrame:
     """Merge a holder's recorded positions into moments (same round and shown time) and say what happened in each.
 
     A trade puts several events on one spot at one time (the holder's kill and the hit they took), so one dot
@@ -337,16 +348,16 @@ def _moments(pos: pd.DataFrame) -> pd.DataFrame:
     """
     if pos.empty:
         return pos.assign(via=[], what=[])
-    d = load()
-    names = _player_names()
+    names = player_names()
     keys = ["game_id", "round_num", "t"]
     # Group on the time shown (0.1 s): GRID sometimes logs a kill 1 ms after its damage, and the two belong to
     # one moment ("killed X with the Operator (150 damage)"), not two stacked dots. Times within TICK_GAP of each
     # other share the tick of the first, so a pair straddling a rounding boundary (23.649 / 23.650) stays one
     # moment. The dot sits at the first position logged in that tick (a cast and a hit can be a metre apart).
     games = pos["game_id"].unique()
-    e = d.engagements[d.engagements["game_id"].isin(games)][keys + ["kind", "actor_id", "target_id", "weapon", "damage"]]
-    c = d.casts[d.casts["game_id"].isin(games)][keys + ["player_id", "ability"]]
+    e, c = team_games_events(team_id)
+    e = e[e["game_id"].isin(games)][keys + ["kind", "actor_id", "target_id", "weapon", "damage"]]
+    c = c[c["game_id"].isin(games)][keys + ["player_id", "ability"]]
     tick = _ticks(pos, e, c)
     pos, e, c = (_to_tick(f, tick) for f in (pos.sort_values(keys, kind="stable"), e, c))
     who = pos[keys + ["player_id"]].drop_duplicates()
@@ -382,16 +393,17 @@ def _moments(pos: pd.DataFrame) -> pd.DataFrame:
     return grouped
 
 
-def _map_aggression(scope: Scope, map_name: str, holder_rounds: int) -> dict | None:
+def _map_aggression(report, map_name: str, holder_rounds: int) -> dict | None:
     """Early setup on one map: the holder's median first position in the first 30 s against other teams' setups
     on that map (the report's aggression summary for the map scope), or None below MIN_SAMPLE setups.
 
     `percentile` is the share of other teams' setups the team's median is further forward than. Aggression runs
     0 (defender spawn) to 1 (attacker spawn), so forward means higher on defense and lower on attack. With both
     sides shown, attack and defense setups would be pooled into one meaningless number, so it is None."""
+    scope = report.scope
     if scope.side is None or holder_rounds < MIN_SAMPLE:  # at most one setup per holder-round
         return None
-    rep = operator_report(replace(scope, maps=(map_name,)))
+    rep = map_aggression(report, map_name)
     a = rep.aggression_summary()
     if a.get("median") is None or a["n"] < MIN_SAMPLE:
         return None
@@ -415,7 +427,7 @@ def operator(scope: Scope) -> dict:
     per_map = {}
     maps = r.map_table()
     for m in maps["map"]:
-        pos = _moments(r.positions[r.positions["map"] == m])
+        pos = _moments(r.positions[r.positions["map"] == m], scope.team_id)
         sl = r.sightlines[r.sightlines["map"] == m]
         pu, pv = _view(m, pos["x"], pos["y"])
         area = nearest_callout(m, pos["x"], pos["y"]) if len(pos) else []
@@ -426,7 +438,7 @@ def operator(scope: Scope) -> dict:
             "gun_rounds": int(maps.loc[maps["map"] == m, "gun_rounds"].iloc[0]),
             "rounds": int(maps.loc[maps["map"] == m, "rounds"].iloc[0]),
             "span": _span(r.rounds, m),
-            "aggression": _map_aggression(scope, m, int(r.holders["map"].eq(m).sum())),
+            "aggression": _map_aggression(r, m, int(r.holders["map"].eq(m).sum())),
             # One entry per recorded moment of the holder: via = what GRID logged (shot = dealt damage, hit = took
             # damage, cast = used an ability), what = those events in words.
             "positions": [{"at": [float(a), float(b)], "t": _r(t), "round": ri, "player": p, "agent": ag,
@@ -435,7 +447,7 @@ def operator(scope: Scope) -> dict:
                                                                      pos["player_name"], pos["agent"], area, pos["source"],
                                                                      pos["what"])],
             "kills": [{"from": [float(a), float(b)], "to": [float(c), float(d)], "t": _r(t), "round": ri,
-                       "player": names.get(aid, _player_names().get(aid, "teammate")), "victim": _player_names().get(tid),
+                       "player": names.get(aid, player_names().get(aid, "teammate")), "victim": player_names().get(tid),
                        "agent": agents.get((g, rn, aid))}
                       for a, b, c, d, t, ri, aid, tid, g, rn in zip(au, av, tu, tv, sl["t"], _round_index(sl, rounds_index),
                                                                     sl["actor_id"], sl["target_id"], sl["game_id"],
@@ -593,7 +605,7 @@ def utility(scope: UtilityScope) -> dict:
         per_map[m]["who"].sort(key=lambda x: x["casts"], reverse=True)
         # Everyone who played this map in scope (with the agents and rounds), cast or not, so the page can show the
         # full roster and say who had none of this utility.
-        names = _player_names()
+        names = player_names()
         roster: dict[str, dict] = {}
         for (pid, agent), n in sorted(ar.items(), key=lambda kv: -kv[1]):
             e = roster.setdefault(pid, {"player": names.get(pid, pid), "agents": [], "rounds": 0})

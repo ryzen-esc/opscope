@@ -16,7 +16,7 @@ from functools import cache
 import numpy as np
 import pandas as pd
 
-from opscope.analytics.operator import (SETUP_WINDOW, Scope, _filter_rounds, league_scope, positions,
+from opscope.analytics.operator import (SETUP_WINDOW, Scope, _filter_rounds, gun_loadouts, gun_positions, league_scope,
                                        season_weighted_rate, team_rounds)
 from opscope.analytics.stats import MIN_SAMPLE, of, pct, wilson
 from opscope.analytics.utility import UtilityScope, utility_report
@@ -44,6 +44,9 @@ class Insight:
     departed: str | None = None  # set when the insight's player isn't on the team's latest roster
     peers: str = "other teams"   # who the league rate comes from, e.g. "typical VCT 2025 team"
     baseline: float | None = None  # the comparison rate actually used (typical team), if not the pooled one
+    kind: str | None = None        # which forecast settings apply: a weapon, "plant" or "habit"
+    matches: list[dict] = field(default_factory=list)  # k of n per match, oldest first (they add up to k and n)
+    next_rate: float | None = None  # forecast for the next time they play this map (analytics.forecast)
 
     @property
     def sample(self) -> str:
@@ -78,12 +81,21 @@ def plant_sites() -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True)
 
 
+def per_match(rows: pd.DataFrame, flag: str) -> list[dict]:
+    """A finding's rounds as k of n per match, oldest first: is it still true, or was it one series in spring?"""
+    from opscope.analytics.forecast import day_number
+    g = (rows.groupby(["started_at", "game_id", "opp_id"], observed=True)[flag].agg(k="sum", n="size").reset_index()
+         .sort_values("started_at", kind="stable"))
+    return [{"started": str(s), "day": float(d), "opp": str(o), "k": int(k), "n": int(n)}
+            for s, d, o, k, n in zip(g["started_at"], day_number(g["started_at"]), g["opp_id"], g["k"], g["n"])]
+
+
 # ---- generators ------------------------------------------------------------------------------
 
-def early_area(holders: pd.DataFrame, map_name: str, window: float = SETUP_WINDOW) -> tuple[str | None, int, int]:
+def early_area(holders: pd.DataFrame, map_name: str, weapon: str, window: float = SETUP_WINDOW) -> tuple[str | None, int, int]:
     """Most common named area for the gun holder in the first `window` seconds: (area, rounds there, rounds seen)."""
     keys = ["game_id", "round_num", "player_id"]
-    pos = positions()
+    pos = gun_positions(weapon)
     early = holders[keys].merge(pos[(pos["t"] <= window)], on=keys)
     if early.empty:
         return None, 0, 0
@@ -99,7 +111,6 @@ def early_area(holders: pd.DataFrame, map_name: str, window: float = SETUP_WINDO
 
 def gun_insights(s: Scope) -> list[Insight]:
     """Big-gun usage per map/side vs the typical other team in the same tier and season, and who carries it."""
-    d = load()
     tr_all = team_rounds()
     team = _filter_rounds(tr_all, Scope(team_id=s.team_id, side=None, maps=s.maps, opponents=s.opponents,
                                         patches=s.patches, events=s.events))
@@ -108,8 +119,7 @@ def gun_insights(s: Scope) -> list[Insight]:
     who_lg = peer_group(lg_s.cohorts)
     out = []
     for weapon, label in GUNS.items():
-        lo = d.loadouts.loc[d.loadouts["primary_fe"] == weapon,
-                            ["game_id", "round_num", "team_id", "player_id", "player_name", "agent"]]
+        lo = gun_loadouts(weapon)[["game_id", "round_num", "team_id", "player_id", "player_name", "agent"]]
         has = lo[["game_id", "round_num", "team_id"]].drop_duplicates().assign(has=True)
 
         def flag(df: pd.DataFrame) -> pd.DataFrame:
@@ -140,7 +150,7 @@ def gun_insights(s: Scope) -> list[Insight]:
                 (pid, pname, agent), cnt = top.index[0], int(top.iloc[0])
                 who = f" Usually <b>{pname}</b> on {agent.title()} ({cnt} of {k})."
                 tags.update(player=pname, player_id=str(pid), agent=agent)
-                area, ak, an = early_area(holders, m)
+                area, ak, an = early_area(holders, m, weapon)
                 if area:
                     who += f" Early in the round it's most often seen near <b>{area}</b> ({of(ak, an, 'rounds seen')})."
                     tags.update(area=area, area_k=ak, area_n=an)
@@ -150,7 +160,8 @@ def gun_insights(s: Scope) -> list[Insight]:
                 text=f"{verb.capitalize()} buy the <b>{label}</b> on {SIDE_WORD[side]} on <b>{m.title()}</b>: "
                      f"<b>{of(k, n, SIDE_WORD[side] + ' rounds')}</b> ({peer}: {lr:.0%}).{who}",
                 k=k, n=n, unit=f"{SIDE_WORD[side]} rounds", league=(lk, ln), score=sc + (0.05 if more else 0),
-                peers=peer, baseline=lr,
+                peers=peer, baseline=lr, kind=weapon,
+                matches=per_match(t[(t["map"] == m) & (t["side"] == side)], "has"),
                 tags=tags))
     return out
 
@@ -188,6 +199,7 @@ def plant_insights(s: Scope) -> list[Insight]:
                 text=f"On <b>{m.title()}</b> attack they plant <b>{site}</b> in <b>{of(int(k), n, 'planted rounds')}</b> "
                      f"({peer}: {lr:.0%}).",
                 k=int(k), n=n, unit="planted rounds", league=(lk, ln), score=sc, peers=peer, baseline=lr,
+                kind="plant", matches=per_match(g.assign(hit=g["site"].eq(site).fillna(False).astype(bool)), "hit"),
                 tags={"site": site, "direction": "more" if more else "less"}))
     return out
 
@@ -292,7 +304,8 @@ def habit_insights(s: Scope, min_share: float = 0.6) -> list[Insight]:
                          f"in the same spot{where} on {SIDE_WORD[side]} on <b>{m.title()}</b>: <b>{of(k, n, 'rounds on ' + row['agent'].title())}</b> "
                          f"(typical {who_lg} player: {lg_share:.0%} in their usual spot).",
                     k=k, n=n, unit=f"rounds on {row['agent'].title()}", score=sc,
-                    peers=f"typical {who_lg} player", baseline=lg_share,
+                    peers=f"typical {who_lg} player", baseline=lg_share, kind="habit",
+                    matches=per_match(rep.rounds_on_agent(m, row["player_id"], row["agent"], row["round_keys"]), "used"),
                     tags={"player": row["player_name"], "player_id": str(row["player_id"]),
                           "ability": row["ability"], "x": row["x"], "y": row["y"],
                           "util_class": row["util_class"], "area": area if isinstance(area, str) else None}))
@@ -315,6 +328,9 @@ def team_insights(s: Scope, limit: int | None = None) -> list[Insight]:
     """All insights for a team, best first."""
     items = gun_insights(s) + plant_insights(s) + habit_insights(s)
     mark_departed(items, s.team_id)
+    from opscope.analytics.forecast import forecast
+    for i in items:
+        i.next_rate = forecast(i.kind, i.matches, i.league_rate)
     items.sort(key=lambda i: i.score, reverse=True)
     return items[:limit] if limit else items
 
@@ -355,7 +371,8 @@ def map_sides(s: Scope, map_name: str) -> dict[str, dict]:
 
 
 def warm() -> None:
-    """Precompute the league habit baselines for every map and side (about a minute; saved to cache/)."""
+    """Precompute the league habit baselines for every map and side and fit the landing and forecast models (one to two
+    minutes; saved to cache/)."""
     import time
     started = time.time()
     g = load().games
@@ -366,6 +383,8 @@ def warm() -> None:
                 player_habit_shares(m, side, cohort)
     from opscope.analytics.landing import landing_model
     landing_model()
+    from opscope.analytics.forecast import forecast_model
+    forecast_model()
     print(f"Baselines ready for {len(maps)} maps in {time.time() - started:.0f}s")
 
 

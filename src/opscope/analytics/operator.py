@@ -11,14 +11,14 @@ Notes on the data (see CLAUDE.md):
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 
 import numpy as np
 import pandas as pd
 
 from opscope.analytics.stats import typical_rate
-from opscope.load import Dataset, load, peer_group
+from opscope.load import load, peer_group, player_names, team_games_events
 from opscope.maps import aggression
 
 TIME_BUCKETS = [(-1e9, 20, "0–20s"), (20, 40, "20–40s"), (40, 60, "40–60s"), (60, 1e9, "60s+")]
@@ -125,22 +125,14 @@ def league_scope(s: Scope, team_rows: pd.DataFrame, **overrides) -> Scope:
 
 
 def _filter_rounds(tr: pd.DataFrame, s: Scope) -> pd.DataFrame:
-    m = pd.Series(True, index=tr.index)
+    # One filter at a time, the most selective first, so each one searches fewer rows.
     if s.team_id:
-        m &= tr["team_id"] == s.team_id
-    if s.side:
-        m &= tr["side"] == s.side
-    if s.maps:
-        m &= tr["map"].isin(s.maps)
-    if s.opponents:
-        m &= tr["opp_id"].isin(s.opponents)
-    if s.patches:
-        m &= tr["patch"].isin(s.patches)
-    if s.events:
-        m &= tr["event"].isin(s.events)
-    if s.cohorts:
-        m &= tr["cohort"].isin(s.cohorts)
-    return tr[m]
+        tr = tr[tr["team_id"] == s.team_id]
+    for column, wanted in (("map", s.maps), ("side", (s.side,) if s.side else ()), ("cohort", s.cohorts),
+                           ("opp_id", s.opponents), ("patch", s.patches), ("event", s.events)):
+        if wanted:
+            tr = tr[tr[column].isin(wanted)]
+    return tr
 
 
 @dataclass
@@ -217,10 +209,29 @@ class OperatorReport:
                 "percentile": float((lg < med).mean()), "n": len(a)}
 
 
-def _holders(d: Dataset, tr: pd.DataFrame, weapon: str) -> pd.DataFrame:
-    lo = d.loadouts[d.loadouts["primary_fe"] == weapon]
-    cols = ["game_id", "round_num", "team_id", "player_id", "player_name", "agent", "primary_end", "alive_end"]
-    h = tr.merge(lo[cols], on=["game_id", "round_num", "team_id"], how="inner")
+@cache
+def gun_loadouts(weapon: str) -> pd.DataFrame:
+    """Every player-round that ended the buy phase with this gun, all teams."""
+    lo = load().loadouts
+    return lo.loc[lo["primary_fe"] == weapon, ["game_id", "round_num", "team_id", "player_id", "player_name", "agent",
+                                               "primary_end", "alive_end"]]
+
+
+@cache
+def gun_positions(weapon: str) -> pd.DataFrame:
+    """`positions()` of every holder of this gun, all teams, with aggression and time bucket. Kept in memory: it is
+    a few percent of the full table, which every Operator page would otherwise search once per map."""
+    keys = ["game_id", "round_num", "player_id"]
+    m = positions().merge(gun_loadouts(weapon)[keys].drop_duplicates(), on=keys, how="inner")
+    m = m.merge(load().games[["game_id", "map"]], on="game_id", how="left")
+    aggr = np.full(len(m), np.nan)
+    for map_name, idx in m.groupby("map").indices.items():
+        aggr[idx] = aggression(map_name, m["x"].iloc[idx], m["y"].iloc[idx])
+    return m.drop(columns="map").assign(aggression=aggr, bucket=time_bucket(m["t"]))
+
+
+def _holders(tr: pd.DataFrame, weapon: str) -> pd.DataFrame:
+    h = tr.merge(gun_loadouts(weapon), on=["game_id", "round_num", "team_id"], how="inner")
     h["kept"] = (h["primary_end"] == weapon) & h["alive_end"].fillna(False)
     return h
 
@@ -230,19 +241,13 @@ _POS_COLS = ["game_id", "round_num", "player_id", "player_name", "agent", "map",
              "source", "aggression", "bucket"]
 
 
-def _holder_positions(h: pd.DataFrame) -> pd.DataFrame:
+def _holder_positions(h: pd.DataFrame, weapon: str) -> pd.DataFrame:
     """Every known live position of the gun holder in their gun rounds."""
     if h.empty:
         return pd.DataFrame(columns=_POS_COLS)
     keys = ["game_id", "round_num", "player_id"]
-    m = h[keys + ["player_name", "agent", "map", "won"]].merge(positions(), on=keys, how="inner")
-    if m.empty:
-        return pd.DataFrame(columns=_POS_COLS)
-    m["aggression"] = np.nan
-    for map_name, idx in m.groupby("map").groups.items():
-        m.loc[idx, "aggression"] = aggression(map_name, m.loc[idx, "x"], m.loc[idx, "y"])
-    m["bucket"] = time_bucket(m["t"])
-    return m.reset_index(drop=True)
+    m = h[keys + ["player_name", "agent", "map", "won"]].merge(gun_positions(weapon), on=keys, how="inner")
+    return m if len(m) else pd.DataFrame(columns=_POS_COLS)
 
 
 def _setups(pos: pd.DataFrame) -> pd.DataFrame:
@@ -253,44 +258,56 @@ def _setups(pos: pd.DataFrame) -> pd.DataFrame:
     return early.loc[early.groupby(["game_id", "round_num", "player_id"])["t"].idxmin()].reset_index(drop=True)
 
 
+def _league_aggression(s: Scope, lg_h: pd.DataFrame) -> np.ndarray:
+    setups = _setups(_holder_positions(lg_h, s.weapon))
+    return setups["aggression"].dropna().to_numpy(float) if not setups.empty else np.array([])
+
+
+def map_aggression(r: OperatorReport, map_name: str) -> OperatorReport:
+    """The report's early setups on one map with the other teams' setups there, for `aggression_summary`."""
+    s = replace(r.scope, maps=(map_name,))
+    mine = r.rounds[r.rounds["map"] == map_name]
+    lg = _filter_rounds(team_rounds(), league_scope(s, mine))
+    lg_h = _holders(lg[lg["team_id"] != s.team_id], s.weapon)
+    return replace(r, scope=s, rounds=mine, setups=r.setups[r.setups["map"] == map_name],
+                   league_aggression=_league_aggression(s, lg_h))
+
+
 def operator_report(s: Scope) -> OperatorReport:
     if not s.team_id:
         raise ValueError("operator_report needs a team_id; league context is computed inside it")
-    d = load()
     tr_all = team_rounds()
     tr = _filter_rounds(tr_all, s).copy()
-    h = _holders(d, tr, s.weapon)
+    h = _holders(tr, s.weapon)
     if s.players:
         h = h[h["player_id"].isin(s.players)]
     gun_keys = set(zip(h["game_id"], h["round_num"]))
     tr["has_gun"] = [k in gun_keys for k in zip(tr["game_id"], tr["round_num"])]
 
     # Every live engagement the team made with the gun in scope rounds.
-    e = d.engagements
+    e = team_games_events(s.team_id)[0]
     e = e[(e["weapon"] == s.weapon) & (e["phase"] == "live") & (e["actor_team_id"] == s.team_id)]
-    e = e.merge(tr[["game_id", "round_num", "won"]], on=["game_id", "round_num"], how="inner")
+    e = e.merge(tr[["game_id", "round_num", "map", "won"]], on=["game_id", "round_num"], how="inner")
     owners = set(zip(h["game_id"], h["round_num"], h["player_id"]))
     # Explicit bool dtype: an empty list would become an object column and break the ~mask below.
     e = e.assign(owner=np.array([k in owners for k in zip(e["game_id"], e["round_num"], e["actor_id"])], dtype=bool))
-    names = d.loadouts.drop_duplicates("player_id").set_index("player_id")["player_name"]
     pickups = (e[~e["owner"]].groupby(["game_id", "round_num", "actor_id"]).size()
-               .reset_index(name="shots").assign(player_name=lambda x: x["actor_id"].map(names)))
+               .reset_index(name="shots").assign(player_name=lambda x: x["actor_id"].map(player_names())))
     sight = e[e["kind"] == "kill"].dropna(subset=["ax", "ay", "tx", "ty"])
 
     # League context: share of team-rounds with the gun, and setup aggression, same map/side/patch.
     lg = league_scope(s, tr)
     lg_tr = _filter_rounds(tr_all, lg)
     lg_tr = lg_tr[lg_tr["team_id"] != s.team_id]  # the league is everyone else
-    lg_h = _holders(d, lg_tr, s.weapon)
+    lg_h = _holders(lg_tr, s.weapon)
     lg_share = (len(set(zip(lg_h["game_id"], lg_h["round_num"], lg_h["team_id"]))), len(lg_tr))
     lg_keys = set(zip(lg_h["game_id"], lg_h["round_num"], lg_h["team_id"]))
     lg_flag = lg_tr.assign(has=np.array([k in lg_keys for k in zip(lg_tr["game_id"], lg_tr["round_num"], lg_tr["team_id"])],
                                         dtype=bool))
     lg_rate, lg_method = season_weighted_rate(tr, lg_flag, "has")
-    lg_setups = _setups(_holder_positions(lg_h[lg_h["team_id"] != s.team_id])) if s.maps else pd.DataFrame()
-    lg_aggr = lg_setups["aggression"].dropna().to_numpy(float) if not lg_setups.empty else np.array([])
+    lg_aggr = _league_aggression(s, lg_h) if s.maps else np.array([])
 
-    pos = _holder_positions(h)
+    pos = _holder_positions(h, s.weapon)
     return OperatorReport(scope=s, rounds=tr, holders=h, positions=pos, setups=_setups(pos), sightlines=sight,
                           shots=e, pickups=pickups, league_share=lg_share, league_aggression=lg_aggr,
                           league_label=peer_group(lg.cohorts), league_rate=lg_rate, league_method=lg_method)
