@@ -14,7 +14,7 @@ OpScope is a local web app. Pick a team (⌘K or Ctrl+K, or the quick picks) and
 | View | What a coach gets |
 |---|---|
 | **Overview** | The team's dossier (record, roster, most-played map) and its **game plan**: counters to their most unusual tendencies, written from your side, each told over the map with its evidence. Pick Cloud9 and it becomes a **predictability check**: what an opponent scouting Cloud9 would see. |
-| **Briefing** | Every tendency, ranked: most unusual and best supported first. Selecting one flies the map to the spot and opens its evidence card and the counter, with a link to the round-by-round view behind it. Plant share per site vs the typical team along the bottom. |
+| **Briefing** | Every tendency, ranked: most unusual and best supported first. Each one is shown **map by map**, with a **forecast for the next time** they play that map. Selecting one flies the map to the spot and opens its evidence card and the counter, with a link to the round-by-round view behind it. Plant share per site vs the typical team along the bottom. |
 | **Operator** | Who buys the Operator (or Odin, Outlaw, Marshal), how often per map and side vs the typical team, first-shot timing, full-buy win rate with and without it, and whether it changes hands. A **round clock** plays every recorded moment of the holder and every kill with the gun by time in round; "Watch one round" replays a single round with what GRID recorded. |
 | **Utility** | Where traps, recon, smokes, stalls and flashes are cast, from the buy phase on, filterable by player. **Habit spots** are utility a player puts in the same place round after round; for mollies, nanoswarms and other damaging utility, a **validated estimate of where it lands**. |
 | **Map pool** | Every map played, with record and round wins per side vs the typical team on that map, the sides that stand out, plant share per site, every game and the comps used. |
@@ -26,6 +26,8 @@ The opponent, event and patch filters recompute every number; map and side are v
 
 - **Cloud9 (VCT Americas 2025)** ran an Operator in **30 of 80** Haven defense rounds but only **2 of 134** on Lotus, their most-played map (typical VCT 2025 team: 8% on Lotus). OXY held it in 93 of their 96 Op rounds.
 - **NRG** brought an **Odin** in **47 of 117** Lotus defense rounds, against 11% for the typical VCT 2025 team. It was usually s0m on Omen (41 of 47), and early in the round the gun was seen near **A Door** in 32 of the 45 rounds where its holder showed up.
+- That Odin is recent, which a season rate hides: **0 of 50** rounds from January to April, **47 of 67** from August. OpScope shows it map by map, marks it as rising and forecasts 53% next time.
+- **Scouted rates don't last.** Checked on 1,891 later matches, a habit scouted at 79% was used 61% of the time in the next one. OpScope's forecast said 63%. Its typical miss is 20 points, against 25 for repeating the scouted rate.
 - Habits are compared with other players. neT's Viper wall goes up from the same spot in 70 of 71 rounds, but so does the typical Viper's (a standard lineup), so OpScope doesn't flag it. It does flag neT's Killjoy turret near Mid Boiler on Icebox defense: the same spot in 25 of 26 rounds, where the typical VCT 2025 Killjoy is at 64%.
 
 ## Run it
@@ -45,7 +47,7 @@ uv run opscope                             # serves the app on http://127.0.0.1:
 
 If you open the app before building the cache, it shows these steps instead of an error. The app listens on 127.0.0.1 only; `uv run opscope --port 8001` picks another port, `--no-browser` skips opening a tab.
 
-**Tests:** `uv run pytest` (82 tests). They use synthetic GRID events; the tests that read your local cache (the API checks of the figures quoted here) are skipped when no cache exists.
+**Tests:** `uv run pytest` (96 tests). They use synthetic GRID events; the tests that read your local cache (the API checks of the figures quoted here) are skipped when no cache exists.
 
 In **PyCharm**, the shared run configurations in `.run/` (OpScope app, Build cache, Tests, Explore data) appear automatically.
 
@@ -55,7 +57,8 @@ In **PyCharm**, the shared run configurations in `.run/` (OpScope app, Build cac
 src/opscope/
   ingest/      stream each GRID series (zstd, never decompressed to disk) into parquet tables;
                replays GRID's rollback events so every map matches its official score
-  analytics/   operator · utility · insights (typical-team comparison + ranking) · antistrat · landing
+  analytics/   operator · utility · insights (typical-team comparison + ranking) · antistrat · landing ·
+               forecast (what to expect next match, scored on later matches)
   zones.py     bomb sites from 29k plant positions; area names from map callouts
   geometry.py  the official minimap frame, and map outlines traced from the minimaps
   present.py   what each view shows, as JSON; api.py serves it, server.py runs it (Starlette + uvicorn)

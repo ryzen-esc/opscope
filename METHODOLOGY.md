@@ -105,7 +105,36 @@ Each ranked tendency (about players still on the roster) becomes one short, rule
 
 The rules are simple and readable by design. They're prompts for prep, not orders.
 
-## 9. Limits
+## 9. Next-match forecast (validated)
+A scouted rate describes matches that already happened. OpScope checked how well that carries over by walking forward through each season: before every match, it listed each team's findings from **earlier matches only** (the same listing rule as section 2, against the typical team up to that day), then compared them with what the team did in that match.
+
+**Standout rates shrink.** On average, a habit scouted at 79% was used in 61% of the next match's rounds; an Operator rate of 30% became 20%.
+
+So every finding also shows a forecast:
+
+```
+forecast = (k + strength × typical) / (n + strength)
+```
+
+where older matches count less in k and n (halving every `half-life`), and for habits the typical rate is scaled by `carry`, because a player's fixed spot is reused a little less than a "best spot" share suggests. The settings are chosen per kind of finding on **Game Changers 2025 only**, by log loss:
+
+| Finding | Half-life | Strength (rounds) | Scouted | Forecast | Happened next | Typical |
+|---|---|---|---|---|---|---|
+| Utility habit | 60 days | 12 (carry 0.9) | 79% | 63% | 61% | 47% |
+| Plant site | none | 45 | 55% | 40% | 40% | 33% |
+| Operator | 90 days | 12 | 30% | 24% | 20% | 11% |
+| Odin | 90 days | 8 | 15% | 12% | 12% | 1% |
+
+The rates are averages over **Game Changers 2026 and VCT 2025**, which played no part in choosing the settings, for findings above the typical rate. Over all 1,891 forecasts there (19,332 rounds), the typical miss (root mean square, weighted by rounds) was **19.7 points** for the forecast, 25.1 for repeating the scouted rate and 23.5 for assuming a typical team. It beat both on each of the four kinds. Much of the rest is chance: one side of one map is about 10 rounds.
+
+What this does and doesn't say:
+- It is an average expectation for the next time they play that map, not a promise about one match. It runs slightly high in the middle (when it said about 45%, it happened 38% of the time).
+- **▲ rising** means the forecast is further from typical than the rate so far, which happens only when recent maps are clearly more extreme. NRG's Odin on Lotus defense: 0 of 50 rounds from January to April 2025, 47 of 67 from August. The season rate says 40%, the forecast 53%. Other teams stayed at 12–13% in both periods.
+- Ranks still use the surprise score: ranking by the forecast gap picked findings that lasted only slightly better.
+
+**Tried and dropped: site tells.** Early utility from a given area does say which site is coming: on the held-out seasons, a cue scouted at 80% was followed by that site 65% of the time, against a usual 43%. But what *other* teams did after the same cue predicted it just as well (66%) and better than the team's own history. The cue describes the map, not the team, so OpScope doesn't present it as scouting.
+
+## 10. Limits
 
 - Positions exist only at events, so quiet players and quiet rounds leave gaps. Every map view states how many rounds it covers.
 - Landing spots are estimates, and only for damaging utility. Area names are a best guess near borders.

@@ -5,10 +5,15 @@ Eli's entry in the **Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026** (Devp
 **Deadline: Jan 12, 2027, 11:00am PT** (aim to submit by Jan 9). Judging Jan 27–Feb 3, 2027.
 Public repo: **https://github.com/ryzen-esc/opscope**.
 
-## Where things stand (checkpoint: Dec 3, 2026)
+## Where things stand (checkpoint: Dec 22, 2026)
+- **Dec 22 (Opus 5.6; reviewed by Eli Dec 22, on local branch `next-match-forecast`, not pushed):** next-match forecast (`analytics/forecast.py`),
+  the map-by-map strip on every finding (`web/js/matches.js`: Briefing card, Overview steps; "▲ rising" tag in the rail) and
+  How it works section 04 "What happened next". METHODOLOGY section 9 has the validation. Existing rates, ranks and plan numbers
+  are unchanged. A first Operator tab load takes 5–8× less CPU time, a report 1.3–2× less (see "Speed" below). 96 tests. Site "tells" were tried and
+  **dropped** (they describe the map, not the team: METHODOLOGY section 9); don't rebuild them without beating that check.
 - **The web app is the product; Streamlit is retired (Dec 3).** Analytics and numbers are unchanged since the redesign,
   except one approved fix (Nov 24): `stats.wilson` is exact at k = 0 / k = n, which removed fake "0 of n vs typical 0%"
-  findings (C9 unaffected; doc figures unchanged). 82 tests pass (`uv run pytest`). Everything through `9829e26` is
+  findings (C9 unaffected; doc figures unchanged). Everything through `9829e26` is
   pushed; the Dec 3 Map pool / How it works review fixes are local only. Ask Eli before pushing anything new.
 - **Plan** (approved by Eli; full text in `/Users/eli/.claude/plans/a-look-good-as-expressive-riddle-of-d17ce326-734c-4f59-8f9c-47ddc1d32f21.md`):
   1. ✅ Accurate maps (official minimap frame + traced minimaps). 2. ✅ JSON API + local server. 3. ✅ Overview story.
@@ -123,7 +128,7 @@ Judging (equal weight): technical implementation (incl. depth of JetBrains tool 
 - `METHODOLOGY.md`: full method + validation + limits. The How it works page (`web/js/method.js`) is the in-app short version.
 - `AI_SHOWCASE.md`: the AI workflow story, written in Eli's voice. `notes/AI_WORKFLOW_LOG.md`: add a row for each notable AI step.
 - `notes/`: `PLAN.md` (original roadmap M1–M6), `DEVPOST.md`, `DEMO_SCRIPT.md`, `SUBMISSION_CHECKLIST.md`.
-- **Figures quoted in the docs** (re-pull them if the data or method changes): C9 Op on Lotus defense 2 of 134 vs typical VCT 2025 team 8%; Haven 30 of 80 vs 19%; OXY 93 of 96 Op rounds; NRG Odin on Lotus defense 47 of 117 vs 11%; neT turret near Mid Boiler 25 of 26 vs typical Killjoy 64%; Viper wall typical = 100% (other 21 VCT 2025 Vipers); landing miss 21.3 m → 6.9 m on 171 held-out series; 13,255 rollbacks; 82 tests.
+- **Figures quoted in the docs** (re-pull them if the data or method changes): C9 Op on Lotus defense 2 of 134 vs typical VCT 2025 team 8%; Haven 30 of 80 vs 19%; OXY 93 of 96 Op rounds; NRG Odin on Lotus defense 47 of 117 vs 11%; neT turret near Mid Boiler 25 of 26 vs typical Killjoy 64%; Viper wall typical = 100% (other 21 VCT 2025 Vipers); landing miss 21.3 m → 6.9 m on 171 held-out series; 13,255 rollbacks; NRG Lotus Odin 0 of 50 to April then 47 of 67 from August, forecast 53%; habits 79% → 61% (forecast 63%), forecast miss 20 points vs 25 and 24 over 1,891 forecasts; 96 tests.
 
 ## Data (GRID): hard rules
 - Lives at `$STL_DATA_DIR` = `/Users/eli/hackathon/stl-hackathon-2026-grid-starter` (sparse: val, val-ability-supplements, meta), outside the repo. Read its `AGENTS.md`/README for the format.
@@ -144,6 +149,10 @@ Judging (equal weight): technical implementation (incl. depth of JetBrains tool 
   - `utility.py`: habits via `repeat_spots`, 4 m, counted in rounds on the agent.
   - `insights.py`: gun/plant/habit insights, ranked by `surprise` = gap between the team's Wilson 95% interval and the comparison rate.
   - `antistrat.py`: game plan + predictability check; skips former players.
+  - `forecast.py`: next-match forecast = recency-weighted rate pulled toward typical; settings tuned on `gc-2025`, scored on the
+    other seasons by walking forward; saved in `cache/v1/baselines/forecast_v1.json` (bump `FORECAST_VERSION` when the method
+    changes). Too small a cache → no settings, `next` is null and the page shows the strip alone. Each insight carries `matches`
+    (k of n per match, adding up to k and n) and `next`.
   - `landing.py`: validated landing model. `roster.py`: rosters per event and departed flags. `stats.py`: Wilson, `typical_rate`.
 - **Comparison rule:** a team is compared with the **typical other team** (median of per-team rates, 16+ rounds, at least 4 teams, else pooled) in the **same tier and season**. Multi-season teams are compared season by season, weighted by rounds. The habit baseline = median same-spot share of **other teams'** players, following the Patch/Event filters.
 - `zones.py`: bomb sites (k-means on 28,952 plants) + `nearest_callout` (a site centre within 8 m wins, else the nearest callout within 25 m). valorant-api.com uses the **same x/y as GRID**.
@@ -152,6 +161,11 @@ answers only Host 127.0.0.1/localhost, against DNS rebinding, so tests use `base
 carry `index` = their finding's position in `insights` (findings can share map/side/category/k/n). `server.py`: `uv run opscope` serves `web/` + the API on 127.0.0.1:8000. Preview config `opscope-web`.
 - `geometry.py`: the official minimap frame (`to_minimap`, `to_view`), traced minimap layers (`map_geometry`: floor rings, props, site zones, spawns, sites, callouts) with a data-drawn fallback. `maps.py`: spawns, aggression.
 - **Positions only exist at events** (dealing damage, taking damage, ability casts, plants; GRID has no missed shots or movement), ±1–4 m. Always state coverage ("seen in k of n rounds").
+
+## Speed
+- Pages must not search the 1.4M-row tables map by map: use `load.team_casts`, `team_loadouts`, `team_games_events` and
+  `operator.gun_loadouts` / `gun_positions`, which cache the slices. `load.COLUMNS` lists the only columns read from the two
+  big tables: add one there before using it.
 
 ## Gotchas
 - `df.map` is the DataFrame method: always write `df["map"]`.
