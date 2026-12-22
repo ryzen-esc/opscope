@@ -6,7 +6,7 @@ Eli's entry in the **Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026** (Devp
 Public repo: **https://github.com/ryzen-esc/opscope**.
 
 ## Where things stand (checkpoint: Dec 22, 2026)
-- **Dec 22 (Opus 5.6; reviewed by Eli Dec 22, on local branch `next-match-forecast`, not pushed):** next-match forecast (`analytics/forecast.py`),
+- **Dec 22 (Opus 5.6; reviewed by Eli and pushed Dec 22):** next-match forecast (`analytics/forecast.py`),
   the map-by-map strip on every finding (`web/js/matches.js`: Briefing card, Overview steps; "▲ rising" tag in the rail) and
   How it works section 04 "What happened next". METHODOLOGY section 9 has the validation. Existing rates, ranks and plan numbers
   are unchanged. A first Operator tab load takes 5–8× less CPU time, a report 1.3–2× less (see "Speed" below). 96 tests. Site "tells" were tried and
@@ -14,7 +14,7 @@ Public repo: **https://github.com/ryzen-esc/opscope**.
 - **The web app is the product; Streamlit is retired (Dec 3).** Analytics and numbers are unchanged since the redesign,
   except one approved fix (Nov 24): `stats.wilson` is exact at k = 0 / k = n, which removed fake "0 of n vs typical 0%"
   findings (C9 unaffected; doc figures unchanged). Everything through `9829e26` is
-  pushed; the Dec 3 Map pool / How it works review fixes are local only. Ask Eli before pushing anything new.
+  pushed, as are the Dec 3 review fixes. Ask Eli before pushing anything new.
 - **Plan** (approved by Eli; full text in `/Users/eli/.claude/plans/a-look-good-as-expressive-riddle-of-d17ce326-734c-4f59-8f9c-47ddc1d32f21.md`):
   1. ✅ Accurate maps (official minimap frame + traced minimaps). 2. ✅ JSON API + local server. 3. ✅ Overview story.
   4. ✅ Dashboard + Briefing tab. 5. ✅ Operator tab + round clock. 6. ✅ Utility tab.
